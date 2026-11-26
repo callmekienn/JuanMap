@@ -1,0 +1,1 @@
+# Initial mock data (Users, SOS tickets, Rescue boats, DEM zones)

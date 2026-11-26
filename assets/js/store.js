@@ -1,0 +1,1 @@
+# Shared localStorage state manager (para nag-u-update sa lahat ng roles)
