@@ -14,24 +14,30 @@
   <div class="map-workspace">
     <div id="hazardMap"></div>
 
-    <aside class="gis-panel">
-      <h2>Flood &amp; Evacuation GIS</h2>
-      <p class="desc">Coverage area, flood depth zones &amp; open shelters in Brgy. Dalandanan.</p>
-
-      <div class="layer-toggles">
-        <label><input type="checkbox" id="toggleBoundary" checked> Brgy. Dalandanan Coverage</label>
-        <label><input type="checkbox" id="toggleZones" checked> Flood Hazard Zones</label>
-        <label><input type="checkbox" id="toggleEvac" checked> Evacuation Centers</label>
+    <aside class="gis-panel" id="gisPanel">
+      <div class="gis-panel-header">
+        <h2>Flood &amp; Evacuation GIS</h2>
+        <button type="button" class="gis-toggle-btn" id="btnToggleGisPanel">Minimize</button>
       </div>
 
-      <div class="legend-list">
-        <div class="legend-item">
-          <span style="width:13px; height:13px; border:2px dashed #164473; background:rgba(22,68,115,0.12); border-radius:3px; display:inline-block; flex-shrink:0;"></span>
-          Brgy. Dalandanan Jurisdiction
+      <div class="gis-panel-body">
+        <p class="desc">Coverage area, flood depth zones &amp; open shelters in Brgy. Dalandanan.</p>
+
+        <div class="layer-toggles">
+          <label><input type="checkbox" id="toggleBoundary" checked> Brgy. Dalandanan Coverage</label>
+          <label><input type="checkbox" id="toggleZones" checked> Flood Hazard Zones</label>
+          <label><input type="checkbox" id="toggleEvac" checked> Evacuation Centers</label>
         </div>
-        <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> High Flood Risk (Waist/Chest Deep)</div>
-        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Moderate Flood (Knee/Ankle Deep)</div>
-        <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Open Evacuation Center</div>
+
+        <div class="legend-list">
+          <div class="legend-item">
+            <span style="width:13px; height:13px; border:2px dashed #164473; background:rgba(22,68,115,0.12); border-radius:3px; display:inline-block; flex-shrink:0;"></span>
+            Brgy. Dalandanan Jurisdiction
+          </div>
+          <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> High Flood Risk (Waist/Chest Deep)</div>
+          <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Moderate Flood (Knee/Ankle Deep)</div>
+          <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Open Evacuation Center</div>
+        </div>
       </div>
 
       <button type="button" class="btn-primary" id="btnFindNearestEvac">
@@ -49,6 +55,15 @@
   <script>
     JuanMapLayout.init({ rootPath: "../", activePage: "hazard" });
 
+    var gisPanel = document.getElementById("gisPanel");
+    var btnToggleGis = document.getElementById("btnToggleGisPanel");
+    if (btnToggleGis) {
+      btnToggleGis.onclick = function () {
+        var collapsed = gisPanel.classList.toggle("is-collapsed");
+        btnToggleGis.textContent = collapsed ? "Show Layers" : "Minimize";
+      };
+    }
+
     var map = L.map("hazardMap").setView([14.6982, 120.9735], 15);
     var osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -63,7 +78,6 @@
     var floodZonesLayer = L.layerGroup().addTo(map);
     var evacCentersLayer = L.layerGroup().addTo(map);
 
-    // Barangay Dalandanan, Valenzuela City Approximate Coverage Boundary
     var dalandananCoords = [
       [14.7032, 120.9692],
       [14.7038, 120.9738],

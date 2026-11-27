@@ -133,7 +133,7 @@
             </div>
           </div>
 
-          <!-- 2. MY REPORTS LIST (AUTO-SAVED REPORT COPIES + SIMPLE PROGRESS) -->
+          <!-- 2. MY REPORTS LIST -->
           <div id="myReportsView" class="hidden">
             <div>
               <h2>My SOS Reports</h2>
@@ -224,7 +224,9 @@
     }
 
     function flipToBackView(viewToShow, navKey, onReady) {
-      var b = document.getElementById("guestSosBanner"); if (b) b.classList.add("hidden");
+      var b = document.getElementById("guestSosBanner");
+      if (b) b.classList.add("hidden");
+
       if (flipCard.classList.contains("is-flipped")) {
         flipCard.classList.remove("is-flipped");
         setTimeout(function () {
@@ -244,7 +246,8 @@
     }
 
     function flipToSignIn() {
-      var b = document.getElementById("guestSosBanner"); if (b) b.classList.remove("hidden");
+      var b = document.getElementById("guestSosBanner");
+      if (b) b.classList.remove("hidden");
       flipCard.classList.remove("is-flipped");
       JuanMapLayout.setNavActive("signin");
       syncCardHeight();
@@ -298,6 +301,9 @@
     document.getElementById("btnRefreshQuickGps").onclick = captureQuickGPS;
 
     function buildProgressBarHtml(status) {
+      if (status === "Cancelled") {
+        return '<div class="cancelled-note">Report withdrawn before responder dispatch (kept in log for DRRMO audit).</div>';
+      }
       var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
       if (status === "Resolved") {
         s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
@@ -317,9 +323,11 @@
 
     function renderGuestMyReports() {
       var reports = JuanMapStore.getMyReports();
-      var container = document.getElementById("guestReportsContainer"); var actionLink = document.getElementById("btnSendAnotherSos");
+      var container = document.getElementById("guestReportsContainer");
+      var actionLink = document.getElementById("btnSendAnotherSos");
 
-      if (reports.length === 0) { if (actionLink) actionLink.textContent = "Send Emergency SOS";
+      if (reports.length === 0) {
+        if (actionLink) actionLink.textContent = "Send Emergency SOS";
         container.innerHTML =
           '<div class="safety-advisory-box">' +
           '  <strong>No SOS reports submitted on this device yet.</strong>' +
@@ -329,13 +337,26 @@
         return;
       }
 
-      if (actionLink) actionLink.textContent = "Submit Another SOS"; var html = "";
+      if (actionLink) actionLink.textContent = "Submit Another SOS";
+
+      var html = "";
       for (var i = 0; i < reports.length; i++) {
         var r = reports[i];
         var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
-        var safeBtn = r.status !== "Resolved"
-          ? '<button type="button" class="btn-safe-mark" onclick="markGuestReportResolved(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>'
-          : "";
+        var noteHtml = r.resolutionNote ? '<div><strong>Note:</strong> ' + r.resolutionNote + '</div>' : "";
+
+        var actionsHtml = "";
+        if (r.status === "Reported") {
+          actionsHtml =
+            '<div class="report-action-row">' +
+            '  <button type="button" class="btn-safe-mark" onclick="markGuestReportSafe(\'' + r.id + '\')">I Am Now Safe</button>' +
+            '  <button type="button" class="btn-cancel-report" onclick="cancelGuestReport(\'' + r.id + '\')">Cancel Report</button>' +
+            '</div>';
+        } else if (r.status === "Processing") {
+          actionsHtml =
+            '<div class="dispatch-lock-note">Responder dispatch is in progress. Cancel is disabled; tap "I Am Now Safe" if already evacuated.</div>' +
+            '<button type="button" class="btn-safe-mark" onclick="markGuestReportSafe(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>';
+        }
 
         html +=
           '<div class="report-copy-card">' +
@@ -349,8 +370,9 @@
           '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
           '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
           '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
+          noteHtml +
           '  </div>' +
-          safeBtn +
+          actionsHtml +
           '</div>';
       }
 
@@ -368,8 +390,15 @@
       syncCardHeight();
     }
 
-    function markGuestReportResolved(reportId) {
-      JuanMapStore.updateTicketStatus(reportId, "Resolved");
+    function markGuestReportSafe(reportId) {
+      if (!confirm("Confirm that you and your household are now in a safe location?")) return;
+      JuanMapStore.updateTicketStatus(reportId, "Resolved", "Marked Safe by Resident");
+      renderGuestMyReports();
+    }
+
+    function cancelGuestReport(reportId) {
+      if (!confirm("Cancel this SOS report? Only cancel if submitted by mistake or rescue is no longer needed.")) return;
+      JuanMapStore.updateTicketStatus(reportId, "Cancelled", "Cancelled by Resident");
       renderGuestMyReports();
     }
 
@@ -519,6 +548,3 @@
   </script>
 </body>
 </html>
-
-
-

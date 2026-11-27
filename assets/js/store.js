@@ -17,6 +17,7 @@ var JuanMapStore = (function () {
     var s = (rawStatus || "").toLowerCase();
     if (s === "dispatched" || s === "processing") return "Processing";
     if (s === "rescued" || s === "resolved") return "Resolved";
+    if (s === "cancelled") return "Cancelled";
     return "Reported";
   }
 
@@ -99,6 +100,7 @@ var JuanMapStore = (function () {
       lng: Number(payload.lng) || 120.9735,
       elevation: payload.elevation || 1.4,
       status: normalizeStatus(payload.status || "Reported"),
+      resolutionNote: payload.resolutionNote || "",
       timestamp: payload.timestamp || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     };
 
@@ -108,11 +110,15 @@ var JuanMapStore = (function () {
     return ticket;
   }
 
-  function updateTicketStatus(ticketId, newStatus) {
+  function updateTicketStatus(ticketId, newStatus, resolutionNote) {
     var list = getSosTickets();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ticketId) {
         list[i].status = normalizeStatus(newStatus);
+        if (resolutionNote !== undefined) {
+          list[i].resolutionNote = resolutionNote;
+        }
+        list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
     }
     saveSosTickets(list);
