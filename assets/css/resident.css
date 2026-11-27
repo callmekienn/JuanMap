@@ -1,0 +1,433 @@
+/* assets/css/resident.css */
+/* Resident SOS Portal layout matching index.html GIS backdrop & #164473 sidebar */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #e5e7eb;
+  color: #1f2937;
+  min-height: 100vh;
+  line-height: 1.5;
+  position: relative;
+}
+
+/* Consistent Full-screen Leaflet Map Background */
+#bgMap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  filter: grayscale(85%) contrast(90%);
+}
+
+.map-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(241, 245, 249, 0.65);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Main Dashboard Shell (Fixed Left Sidebar + Right Content Area) */
+.portal-layout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Left Navy Sidebar */
+.sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  background-color: #164473;
+  color: #ffffff;
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid #0f3256;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  margin-bottom: 18px;
+}
+
+.logo-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: #164473;
+  font-weight: 700;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-brand h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.sidebar-brand small {
+  display: block;
+  font-size: 11px;
+  color: #dbeafe;
+}
+
+/* Sidebar Navigation Links */
+.nav-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: #dbeafe;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.nav-item.active {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.badge-count {
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+/* Sidebar Bottom Resident Mode Box */
+.sidebar-user {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-user strong {
+  display: block;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.sidebar-user small {
+  display: block;
+  font-size: 11px;
+  color: #bfdbfe;
+}
+
+.btn-exit {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-exit:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Right Main Content Area */
+.main-content {
+  flex: 1;
+  padding: 28px 32px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Flat White Cards over the Map */
+.portal-card {
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 24px 26px;
+  margin-bottom: 22px;
+}
+
+.portal-card h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Two-Column Form Grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 5px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 14px;
+  background-color: #ffffff;
+  color: #111827;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #164473;
+}
+
+/* Sub-boxes inside Right Column (GPS & Special Needs) */
+.sub-box {
+  background-color: #f8fafc;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.sub-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.sub-box-header label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.gps-note {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 10px;
+}
+
+.coord-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.coord-row .form-group {
+  margin-bottom: 0;
+}
+
+.coord-row label {
+  font-size: 12px;
+}
+
+.tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tags-row label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  padding: 5px 9px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+/* Buttons */
+.btn-small {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #164473;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-small:hover {
+  background-color: #f1f5f9;
+}
+
+.btn-transmit {
+  width: 100%;
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  padding: 13px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.btn-transmit:hover {
+  background-color: #b91c1c;
+}
+
+/* Tracker Search Row */
+.tracker-bar {
+  display: flex;
+  gap: 10px;
+}
+
+.tracker-bar input {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.btn-track {
+  background-color: #164473;
+  color: #ffffff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-track:hover {
+  background-color: #12365c;
+}
+
+/* Ticket Cards in Tracker */
+.ticket-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ticket-item {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.ticket-item h4 {
+  font-size: 14px;
+  color: #111827;
+  margin-bottom: 3px;
+}
+
+.ticket-item p {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.status-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.dispatched {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-badge.rescued {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 860px) {
+  .portal-layout {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .main-content {
+    padding: 18px 16px;
+  }
+}

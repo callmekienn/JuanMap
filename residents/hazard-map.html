@@ -1,1 +1,156 @@
-# Public Read-Only Flood Risk & Evacuation Center Map
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JuanMap - Barangay Dalandanan Flood Hazard Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="map-page-body">
+
+  <header id="sharedTopHeader"></header>
+
+  <div class="map-workspace">
+    <div id="hazardMap"></div>
+
+    <aside class="gis-panel">
+      <h2>Flood &amp; Evacuation GIS</h2>
+      <p class="desc">Real-time flood depth zones &amp; open shelters in Brgy. Dalandanan.</p>
+
+      <div class="layer-toggles">
+        <label><input type="checkbox" id="toggleZones" checked> Flood Hazard Zones</label>
+        <label><input type="checkbox" id="toggleEvac" checked> Evacuation Centers</label>
+        <label><input type="checkbox" id="toggleSos" checked> Active Rescue Areas (SOS)</label>
+      </div>
+
+      <div class="legend-list">
+        <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> High Flood Risk (Waist/Chest Deep)</div>
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Moderate Flood (Knee/Ankle Deep)</div>
+        <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Open Evacuation Center</div>
+        <div class="legend-item"><span class="dot" style="background:#2563eb;"></span> Active DRRMO Rescue Pin</div>
+      </div>
+
+      <button type="button" class="btn-primary" id="btnFindNearestEvac">
+        Find Nearest Evacuation Center
+      </button>
+
+      <div id="nearestEvacResult" class="nearest-result hidden"></div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/store.js"></script>
+  <script src="../assets/js/resident-layout.js"></script>
+  <script>
+    JuanMapLayout.init({ rootPath: "../", activePage: "hazard" });
+
+    var map = L.map("hazardMap").setView([14.6972, 120.9735], 15);
+    var osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    osmLayer.on("tileerror", function () {
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(map);
+    });
+
+    var floodZonesLayer = L.layerGroup().addTo(map);
+    var evacCentersLayer = L.layerGroup().addTo(map);
+    var activeSosLayer = L.layerGroup().addTo(map);
+
+    var hazardZones = [
+      { name: "Purok 3 - Miranda St. Lowland", level: "High Risk (Waist to Chest Deep)", color: "#dc2626", lat: 14.6965, lng: 120.9722, radius: 170, advisory: "Not passable to light vehicles. Avoid area or request boat rescue." },
+      { name: "Esteban South / Tullahan Creekside", level: "High Risk (Chest Deep)", color: "#dc2626", lat: 14.6986, lng: 120.9708, radius: 185, advisory: "Critical water rise near creek. Mandatory pre-emptive evacuation." },
+      { name: "MacArthur Highway - Dalandanan Crossing", level: "Moderate Flood (Knee Deep)", color: "#f59e0b", lat: 14.6975, lng: 120.9752, radius: 150, advisory: "Passable to high-clearance trucks only." }
+    ];
+
+    for (var i = 0; i < hazardZones.length; i++) {
+      var z = hazardZones[i];
+      L.circle([z.lat, z.lng], { color: z.color, fillColor: z.color, fillOpacity: 0.25, radius: z.radius })
+        .bindPopup("<strong>" + z.name + "</strong><br>Status: " + z.level + "<br><small>" + z.advisory + "</small>")
+        .addTo(floodZonesLayer);
+    }
+
+    var evacuationCenters = [
+      { name: "Barangay Dalandanan Covered Court", address: "G. Lazaro St., Brgy. Dalandanan", lat: 14.6992, lng: 120.9742, capacity: "145 / 250 evacuees (Open)" },
+      { name: "Dalandanan National High School", address: "MacArthur Highway, Brgy. Dalandanan", lat: 14.6958, lng: 120.9765, capacity: "210 / 400 evacuees (Open)" },
+      { name: "Villa Flor Multi-Purpose Hall", address: "Villa Flor Village, Brgy. Dalandanan", lat: 14.7005, lng: 120.9720, capacity: "60 / 120 evacuees (Open)" }
+    ];
+
+    for (var j = 0; j < evacuationCenters.length; j++) {
+      var ev = evacuationCenters[j];
+      L.circleMarker([ev.lat, ev.lng], { radius: 9, color: "#14532d", fillColor: "#16a34a", fillOpacity: 0.95, weight: 2 })
+        .bindPopup("<strong>EVACUATION CENTER:</strong><br>" + ev.name + "<br><small>" + ev.address + "</small><br><strong>Capacity:</strong> " + ev.capacity)
+        .addTo(evacCentersLayer);
+    }
+
+    function loadActiveSosPins() {
+      activeSosLayer.clearLayers();
+      var tickets = JuanMapStore.getSosTickets();
+      for (var k = 0; k < tickets.length; k++) {
+        var t = tickets[k];
+        if (t.status === "Rescued") continue;
+        L.circleMarker([t.lat, t.lng], { radius: 7, color: "#1e3a8a", fillColor: "#2563eb", fillOpacity: 0.9, weight: 2 })
+          .bindPopup("<strong>Active Rescue Ticket (" + t.id + ")</strong><br>Severity: " + t.distressLevel + " (" + t.trappedCount + " trapped)<br>Location: " + t.landmark + "<br>Status: " + t.status)
+          .addTo(activeSosLayer);
+      }
+    }
+
+    loadActiveSosPins();
+
+    document.getElementById("toggleZones").onchange = function () { this.checked ? map.addLayer(floodZonesLayer) : map.removeLayer(floodZonesLayer); };
+    document.getElementById("toggleEvac").onchange = function () { this.checked ? map.addLayer(evacCentersLayer) : map.removeLayer(evacCentersLayer); };
+    document.getElementById("toggleSos").onchange = function () { this.checked ? map.addLayer(activeSosLayer) : map.removeLayer(activeSosLayer); };
+
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      var R = 6371000;
+      var dLat = ((lat2 - lat1) * Math.PI) / 180;
+      var dLon = ((lon2 - lon1) * Math.PI) / 180;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    var userMarker = null;
+    var routeLine = null;
+
+    document.getElementById("btnFindNearestEvac").onclick = function () {
+      var resultBox = document.getElementById("nearestEvacResult");
+      resultBox.classList.remove("hidden");
+      resultBox.textContent = "Locating your position...";
+
+      function computeNearest(userLat, userLng, isGps) {
+        var nearest = evacuationCenters[0];
+        var minDist = getDistanceMeters(userLat, userLng, nearest.lat, nearest.lng);
+        for (var i = 1; i < evacuationCenters.length; i++) {
+          var d = getDistanceMeters(userLat, userLng, evacuationCenters[i].lat, evacuationCenters[i].lng);
+          if (d < minDist) { minDist = d; nearest = evacuationCenters[i]; }
+        }
+        if (userMarker) map.removeLayer(userMarker);
+        if (routeLine) map.removeLayer(routeLine);
+
+        userMarker = L.marker([userLat, userLng]).addTo(map).bindPopup(isGps ? "Your Current GPS Location" : "Brgy. Dalandanan Center").openPopup();
+        routeLine = L.polyline([[userLat, userLng], [nearest.lat, nearest.lng]], { color: "#164473", weight: 3, dashArray: "6, 6" }).addTo(map);
+        map.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+
+        resultBox.innerHTML = "<strong>Nearest Open Shelter:</strong><br>" + nearest.name + " (~" + Math.round(minDist) + "m away)<br><small>" + nearest.address + " &bull; " + nearest.capacity + "</small>";
+      }
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) { computeNearest(pos.coords.latitude, pos.coords.longitude, true); },
+          function () { computeNearest(14.6972, 120.9735, false); },
+          { timeout: 6000 }
+        );
+      } else {
+        computeNearest(14.6972, 120.9735, false);
+      }
+    };
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === "juanmap_sos_tickets") loadActiveSosPins();
+    });
+  </script>
+</body>
+</html>
