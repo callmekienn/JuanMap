@@ -16,14 +16,19 @@
 
     <aside class="gis-panel">
       <h2>Flood &amp; Evacuation GIS</h2>
-      <p class="desc">Real-time flood depth zones &amp; open shelters in Brgy. Dalandanan.</p>
+      <p class="desc">Coverage area, flood depth zones &amp; open shelters in Brgy. Dalandanan.</p>
 
       <div class="layer-toggles">
+        <label><input type="checkbox" id="toggleBoundary" checked> Brgy. Dalandanan Coverage</label>
         <label><input type="checkbox" id="toggleZones" checked> Flood Hazard Zones</label>
         <label><input type="checkbox" id="toggleEvac" checked> Evacuation Centers</label>
       </div>
 
       <div class="legend-list">
+        <div class="legend-item">
+          <span style="width:13px; height:13px; border:2px dashed #164473; background:rgba(22,68,115,0.12); border-radius:3px; display:inline-block; flex-shrink:0;"></span>
+          Brgy. Dalandanan Jurisdiction
+        </div>
         <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> High Flood Risk (Waist/Chest Deep)</div>
         <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Moderate Flood (Knee/Ankle Deep)</div>
         <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Open Evacuation Center</div>
@@ -44,7 +49,7 @@
   <script>
     JuanMapLayout.init({ rootPath: "../", activePage: "hazard" });
 
-    var map = L.map("hazardMap").setView([14.6972, 120.9735], 15);
+    var map = L.map("hazardMap").setView([14.6982, 120.9735], 15);
     var osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors"
@@ -54,8 +59,34 @@
       L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(map);
     });
 
+    var boundaryLayer = L.layerGroup().addTo(map);
     var floodZonesLayer = L.layerGroup().addTo(map);
     var evacCentersLayer = L.layerGroup().addTo(map);
+
+    // Barangay Dalandanan, Valenzuela City Approximate Coverage Boundary
+    var dalandananCoords = [
+      [14.7032, 120.9692],
+      [14.7038, 120.9738],
+      [14.7024, 120.9766],
+      [14.6982, 120.9782],
+      [14.6944, 120.9778],
+      [14.6934, 120.9735],
+      [14.6950, 120.9696],
+      [14.6988, 120.9684]
+    ];
+
+    var dalandananBoundary = L.polygon(dalandananCoords, {
+      color: "#164473",
+      weight: 2.5,
+      dashArray: "8, 6",
+      fillColor: "#164473",
+      fillOpacity: 0.06
+    })
+      .bindPopup("<strong>Barangay Dalandanan</strong><br><small>Valenzuela City &bull; Official DRRMO Coverage Area</small>")
+      .addTo(boundaryLayer);
+
+    dalandananBoundary.bringToBack();
+    map.fitBounds(dalandananBoundary.getBounds(), { padding: [35, 35] });
 
     var hazardZones = [
       { name: "Purok 3 - Miranda St. Lowland", level: "High Risk (Waist to Chest Deep)", color: "#dc2626", lat: 14.6965, lng: 120.9722, radius: 170, advisory: "Not passable to light vehicles. Avoid area or request boat rescue." },
@@ -83,6 +114,14 @@
         .addTo(evacCentersLayer);
     }
 
+    document.getElementById("toggleBoundary").onchange = function () {
+      if (this.checked) {
+        map.addLayer(boundaryLayer);
+        dalandananBoundary.bringToBack();
+      } else {
+        map.removeLayer(boundaryLayer);
+      }
+    };
     document.getElementById("toggleZones").onchange = function () { this.checked ? map.addLayer(floodZonesLayer) : map.removeLayer(floodZonesLayer); };
     document.getElementById("toggleEvac").onchange = function () { this.checked ? map.addLayer(evacCentersLayer) : map.removeLayer(evacCentersLayer); };
 

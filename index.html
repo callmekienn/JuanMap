@@ -16,7 +16,7 @@
 
   <main class="center-wrapper">
 
-    <div class="sos-quick-bar">
+    <div class="sos-quick-bar" id="guestSosBanner">
       <button type="button" class="btn-sos" id="btnGuestSOS">
         <div class="sos-btn-text">
           <strong>REQUEST EMERGENCY RESCUE (SOS)</strong>
@@ -143,7 +143,7 @@
             </div>
 
             <div class="toggle-link">
-              <a id="btnSendAnotherSos">+ Submit Another SOS</a> &bull; <a id="reportsBackToLogin">Back to Sign In</a>
+              <a id="btnSendAnotherSos">Send Emergency SOS</a> &bull; <a id="reportsBackToLogin">Back to Sign In</a>
             </div>
           </div>
 
@@ -224,6 +224,7 @@
     }
 
     function flipToBackView(viewToShow, navKey, onReady) {
+      var b = document.getElementById("guestSosBanner"); if (b) b.classList.add("hidden");
       if (flipCard.classList.contains("is-flipped")) {
         flipCard.classList.remove("is-flipped");
         setTimeout(function () {
@@ -243,6 +244,7 @@
     }
 
     function flipToSignIn() {
+      var b = document.getElementById("guestSosBanner"); if (b) b.classList.remove("hidden");
       flipCard.classList.remove("is-flipped");
       JuanMapLayout.setNavActive("signin");
       syncCardHeight();
@@ -315,19 +317,19 @@
 
     function renderGuestMyReports() {
       var reports = JuanMapStore.getMyReports();
-      var container = document.getElementById("guestReportsContainer");
+      var container = document.getElementById("guestReportsContainer"); var actionLink = document.getElementById("btnSendAnotherSos");
 
-      if (reports.length === 0) {
+      if (reports.length === 0) { if (actionLink) actionLink.textContent = "Send Emergency SOS";
         container.innerHTML =
           '<div class="safety-advisory-box">' +
           '  <strong>No SOS reports submitted on this device yet.</strong>' +
-          '  Click "+ Submit Another SOS" below if you need flood rescue assistance.' +
+          '  Click "Send Emergency SOS" below if you need flood rescue assistance.' +
           '</div>';
         syncCardHeight();
         return;
       }
 
-      var html = "";
+      if (actionLink) actionLink.textContent = "Submit Another SOS"; var html = "";
       for (var i = 0; i < reports.length; i++) {
         var r = reports[i];
         var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
@@ -517,3 +519,6 @@
   </script>
 </body>
 </html>
+
+
+

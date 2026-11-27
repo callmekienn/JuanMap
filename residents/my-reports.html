@@ -28,7 +28,7 @@
           </div>
 
           <div class="toggle-link">
-            Need urgent rescue? <a id="flipToSosForm">Send Emergency SOS</a>
+            <a id="flipToSosForm">Send Emergency SOS</a> &bull; <a href="../index.html">Back to Sign In</a>
           </div>
         </section>
 
@@ -37,6 +37,10 @@
           <div>
             <h2 class="sos-heading">Emergency Flood SOS</h2>
             <p class="subtitle">Essential rescue details only — no account required.</p>
+
+            <div id="pgSosAlreadyOpenNotice" class="sos-active-notice hidden">
+              Emergency SOS form is already open below. Fill in your details and click Send.
+            </div>
 
             <form id="pageSosForm">
               <input type="hidden" id="pgLat" value="14.6972">
@@ -121,6 +125,14 @@
     }
 
     function openSosOnReportsPage() {
+      var notice = document.getElementById("pgSosAlreadyOpenNotice");
+      if (flipCard.classList.contains("is-flipped")) {
+        notice.classList.remove("hidden");
+        document.getElementById("pgName").focus();
+        syncCardHeight();
+        return;
+      }
+      notice.classList.add("hidden");
       document.getElementById("pgSosError").textContent = "";
       if (currentUser) {
         document.getElementById("pgName").value = currentUser.name || "";
@@ -134,6 +146,7 @@
     }
 
     function backToReportsFront() {
+      document.getElementById("pgSosAlreadyOpenNotice").classList.add("hidden");
       renderMyReportsList();
       flipCard.classList.remove("is-flipped");
       JuanMapLayout.setNavActive("reports");
@@ -184,8 +197,10 @@
     function renderMyReportsList() {
       var reports = JuanMapStore.getMyReports();
       var container = document.getElementById("myReportsListArea");
+      var actionLink = document.getElementById("flipToSosForm");
 
       if (reports.length === 0) {
+        if (actionLink) actionLink.textContent = "Send Emergency SOS";
         container.innerHTML =
           '<div class="safety-advisory-box">' +
           '  <strong>No SOS reports submitted on this device yet.</strong>' +
@@ -194,6 +209,8 @@
         syncCardHeight();
         return;
       }
+
+      if (actionLink) actionLink.textContent = "Submit Another SOS";
 
       var html = "";
       for (var i = 0; i < reports.length; i++) {
@@ -308,3 +325,4 @@
   </script>
 </body>
 </html>
+
