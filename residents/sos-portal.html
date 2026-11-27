@@ -18,10 +18,11 @@
     <div class="modal-stage">
       <div class="flip-card" id="residentFlipCard">
 
+        <!-- FRONT FACE: Registered Resident SOS Form -->
         <section class="card-face card-front">
           <div>
             <h2 class="sos-heading">Emergency Flood SOS</h2>
-            <p class="subtitle">Your household profile is pre-loaded for rapid dispatch.</p>
+            <p class="subtitle">Your household profile is pre-loaded for rapid reporting.</p>
 
             <form id="residentSosForm">
               <input type="hidden" id="resLat" value="14.6972">
@@ -82,20 +83,21 @@
           </div>
 
           <div class="toggle-link">
-            <a id="showMyTickets">View My SOS Tickets (<span id="myTicketCount">0</span>)</a>
+            <a id="showMyReports">View My Reports (<span id="myReportCount">0</span>)</a>
           </div>
         </section>
 
+        <!-- BACK FACE: Resident My Reports List -->
         <section class="card-face card-back">
           <div>
-            <h2>My SOS Tickets</h2>
-            <p class="subtitle">Live rescue status &amp; safety reminders</p>
+            <h2>My SOS Reports</h2>
+            <p class="subtitle">Saved copies of your submitted reports &amp; current progress.</p>
 
-            <div id="residentTicketList" style="max-height: 370px; overflow-y: auto;"></div>
+            <div id="residentReportList" style="max-height: 370px; overflow-y: auto;"></div>
           </div>
 
           <div class="toggle-link">
-            <a id="backToSosForm">Back to Request Rescue Form</a>
+            <a id="backToSosForm">Back to Emergency SOS Form</a>
           </div>
         </section>
 
@@ -124,10 +126,10 @@
       syncCardHeight();
     }
 
-    function flipToBackTickets() {
-      renderResidentTickets();
+    function flipToBackReports() {
+      renderResidentReports();
       flipCard.classList.add("is-flipped");
-      JuanMapLayout.setNavActive("tracker");
+      JuanMapLayout.setNavActive("reports");
       syncCardHeight();
     }
 
@@ -137,7 +139,7 @@
       isLoggedInResident: true,
       subtitle: currentUser ? "Resident: " + currentUser.name : "Barangay Dalandanan DRRMO",
       onSosClick: flipToFrontSos,
-      onTrackerClick: function (event) { event.preventDefault(); flipToBackTickets(); }
+      onReportsClick: function (event) { event.preventDefault(); flipToBackReports(); }
     });
 
     window.addEventListener("load", syncCardHeight);
@@ -190,58 +192,59 @@
     captureResidentGPS();
     document.getElementById("btnResRefreshGps").onclick = captureResidentGPS;
 
-    function renderResidentTickets() {
-      var rawContact = document.getElementById("resContact").value.trim();
-      var phoneCheck = validateAndFormatPHMobile(rawContact);
-      var contact = phoneCheck.valid ? phoneCheck.formatted : rawContact;
-
-      var allTickets = JuanMapStore.getSosTickets();
-      var mine = [];
-      for (var i = 0; i < allTickets.length; i++) {
-        var tCheck = validateAndFormatPHMobile(allTickets[i].contact);
-        var tNorm = tCheck.valid ? tCheck.formatted : allTickets[i].contact;
-        if (contact && tNorm === contact) mine.push(allTickets[i]);
+    function buildProgressBarHtml(status) {
+      var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
+      if (status === "Resolved") {
+        s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
+      } else if (status === "Processing") {
+        s1 = "progress-step done"; s2 = "progress-step active";
       }
+      return (
+        '<div class="progress-flow">' +
+        '  <div class="' + s1 + '">Reported</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s2 + '">Processing</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s3 + '">Resolved</div>' +
+        '</div>'
+      );
+    }
 
-      document.getElementById("myTicketCount").textContent = mine.length;
-      var container = document.getElementById("residentTicketList");
+    function renderResidentReports() {
+      var mine = JuanMapStore.getMyReports();
+      document.getElementById("myReportCount").textContent = mine.length;
+      var container = document.getElementById("residentReportList");
 
       if (mine.length === 0) {
         container.innerHTML =
-          '<div class="safety-advisory-box"><strong>No SOS tickets submitted yet.</strong>Use the Emergency Flood SOS form on the front side if you need rescue assistance.</div>';
+          '<div class="safety-advisory-box">' +
+          '  <strong>No SOS reports submitted yet.</strong>' +
+          '  Use the Emergency Flood SOS form on the front side if you need rescue assistance.' +
+          '</div>';
         syncCardHeight();
         return;
       }
 
       var html = "";
       for (var j = 0; j < mine.length; j++) {
-        var t = mine[j];
-        var isLatest = j === 0;
-        if (isLatest) {
-          var s1 = "step-pill active", s2 = "step-pill", s3 = "step-pill";
-          if (t.status === "Rescued") { s1 = "step-pill done"; s2 = "step-pill done"; s3 = "step-pill done"; }
-          else if (t.status === "Dispatched") { s1 = "step-pill done"; s2 = "step-pill active"; }
-
-          var advClass = t.distressLevel === "Critical" && t.status !== "Rescued" ? "safety-advisory-box critical" : "safety-advisory-box";
-          var advText = t.status === "Rescued"
-            ? "<strong>Status: Accounted For / Rescued</strong>This SOS ticket is closed. Stay at a safe evacuation center."
-            : t.distressLevel === "Critical"
-              ? "<strong>CRITICAL SAFETY REMINDER:</strong>Move to the highest floor immediately, turn off your main breaker, and keep your phone line open."
-              : "<strong>SAFETY &amp; EVACUATION REMINDER:</strong>Prepare medicines, IDs, and drinking water while awaiting rescue.";
-
-          html += '<div class="rescue-stepper"><div class="' + s1 + '">1. Received</div><div class="' + s2 + '">2. Dispatched</div><div class="' + s3 + '">3. Rescued</div></div><div class="' + advClass + '">' + advText + '</div>';
-        }
-
-        var safeBtn = t.status !== "Rescued"
-          ? '<button type="button" class="btn-safe-mark" onclick="markResTicketSafe(\'' + t.id + '\')">I Am Now Safe / Cancel Rescue Dispatch</button>' : "";
+        var r = mine[j];
+        var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
+        var safeBtn = r.status !== "Resolved"
+          ? '<button type="button" class="btn-safe-mark" onclick="markResReportResolved(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>'
+          : "";
 
         html +=
-          '<div class="status-card-box">' +
-          '  <div class="status-top-row"><span class="ticket-code">' + t.id + '</span><span class="status-pill-badge ' + t.status.toLowerCase() + '">' + t.status + '</span></div>' +
+          '<div class="report-copy-card">' +
+          '  <div class="report-copy-header">' +
+          '    <span class="report-time-label">Reported &bull; ' + r.timestamp + '</span>' +
+          '    <span class="status-pill-badge ' + r.status.toLowerCase() + '">' + r.status + '</span>' +
+          '  </div>' +
+          buildProgressBarHtml(r.status) +
           '  <div class="status-detail-list">' +
-          '    <div><strong>Location:</strong> ' + t.landmark + '</div>' +
-          '    <div><strong>Trapped:</strong> ' + t.trappedCount + ' person(s) &bull; ' + t.distressLevel + '</div>' +
-          '    <div><strong>Rescue Team:</strong> ' + (t.assignedTeam || 'Waiting for DRRMO dispatch') + '</div>' +
+          '    <div><strong>Name:</strong> ' + r.residentName + ' (' + r.contact + ')</div>' +
+          '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
+          '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
+          '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
           '  </div>' +
           safeBtn +
           '</div>';
@@ -249,19 +252,19 @@
 
       html +=
         '<div class="hotline-bar"><span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span><a href="tel:0282921405">Call Post</a></div>' +
-        '<div class="status-actions"><button type="button" class="btn-secondary" onclick="renderResidentTickets()">Refresh Status</button><a href="hazard-map.html" class="btn-secondary">View Hazard Map</a></div>';
+        '<div class="status-actions"><button type="button" class="btn-secondary" onclick="renderResidentReports()">Refresh Progress</button><a href="hazard-map.html" class="btn-secondary">View Hazard Map</a></div>';
 
       container.innerHTML = html;
       syncCardHeight();
     }
 
-    function markResTicketSafe(ticketId) {
-      JuanMapStore.updateTicketStatus(ticketId, "Rescued", "Self-Evacuated / Safe");
-      renderResidentTickets();
+    function markResReportResolved(reportId) {
+      JuanMapStore.updateTicketStatus(reportId, "Resolved");
+      renderResidentReports();
     }
 
-    renderResidentTickets();
-    document.getElementById("showMyTickets").onclick = flipToBackTickets;
+    renderResidentReports();
+    document.getElementById("showMyReports").onclick = flipToBackReports;
     document.getElementById("backToSosForm").onclick = flipToFrontSos;
 
     document.getElementById("residentSosForm").onsubmit = function (event) {
@@ -296,11 +299,11 @@
         elevation: 1.4
       });
 
-      flipToBackTickets();
+      flipToBackReports();
     };
 
     window.addEventListener("storage", function (e) {
-      if (e.key === "juanmap_sos_tickets") renderResidentTickets();
+      if (e.key === "juanmap_sos_tickets") renderResidentReports();
     });
   </script>
 </body>

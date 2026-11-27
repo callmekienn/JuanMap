@@ -24,25 +24,8 @@ var JuanMapDefaultData = {
       lat: 14.6968,
       lng: 120.9725,
       elevation: 1.3,
-      status: "Dispatched",
-      assignedTeam: "Rescue Boat Alpha (ETA 6 mins)",
+      status: "Processing",
       timestamp: "11:45 AM"
-    },
-    {
-      id: "SOS-102",
-      residentName: "Maria Santos",
-      contact: "09185551234",
-      trappedCount: 2,
-      distressLevel: "Relief",
-      landmark: "Esteban South near Tullahan Creek",
-      zone: "Brgy. Dalandanan",
-      specialNeeds: ["Infant / Child"],
-      lat: 14.6984,
-      lng: 120.9712,
-      elevation: 1.5,
-      status: "Pending",
-      assignedTeam: null,
-      timestamp: "12:05 PM"
     }
   ]
 };

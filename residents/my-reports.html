@@ -1,0 +1,310 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JuanMap - My SOS Reports</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+
+  <div id="bgMap"></div>
+  <div class="map-overlay"></div>
+
+  <header id="sharedTopHeader"></header>
+
+  <main class="center-wrapper">
+    <div class="modal-stage">
+      <div class="flip-card" id="reportsFlipCard">
+
+        <!-- FRONT FACE: Auto-Loaded List of Report Copies -->
+        <section class="card-face card-front">
+          <div>
+            <h2>My SOS Reports</h2>
+            <p class="subtitle">Saved copies of your submitted reports &amp; current progress.</p>
+
+            <div id="myReportsListArea" style="max-height: 370px; overflow-y: auto;"></div>
+          </div>
+
+          <div class="toggle-link">
+            Need urgent rescue? <a id="flipToSosForm">Send Emergency SOS</a>
+          </div>
+        </section>
+
+        <!-- BACK FACE: Emergency Flood SOS Form -->
+        <section class="card-face card-back">
+          <div>
+            <h2 class="sos-heading">Emergency Flood SOS</h2>
+            <p class="subtitle">Essential rescue details only — no account required.</p>
+
+            <form id="pageSosForm">
+              <input type="hidden" id="pgLat" value="14.6972">
+              <input type="hidden" id="pgLng" value="120.9735">
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Full Name *</label>
+                  <input type="text" id="pgName" required placeholder="Juan Dela Cruz">
+                </div>
+
+                <div class="form-group">
+                  <label>Mobile Number *</label>
+                  <input type="tel" id="pgContact" inputmode="tel" maxlength="16" required placeholder="0917-555-4321">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>People Trapped *</label>
+                  <input type="number" id="pgCount" min="1" value="1" required>
+                </div>
+
+                <div class="form-group">
+                  <label>Flood Severity *</label>
+                  <select id="pgDistress" required>
+                    <option value="Critical">Critical (Waist/Chest deep)</option>
+                    <option value="Relief">Relief (Need evacuation/aid)</option>
+                    <option value="Safe">Safe (Monitoring only)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="gps-status-bar">
+                <span id="pgGpsText">GPS: Detecting your location...</span>
+                <button type="button" id="btnPgRefreshGps">Refresh GPS</button>
+              </div>
+
+              <div class="form-group">
+                <label id="pgLandmarkLabel">Exact Address / Landmark *</label>
+                <input type="text" id="pgLandmark" required placeholder="e.g. Purok 3, Miranda St. near red gate">
+              </div>
+
+              <div class="form-group">
+                <label>Special Needs (Optional)</label>
+                <div class="quick-tags">
+                  <label><input type="checkbox" name="pgNeeds" value="Senior Citizen"> Senior</label>
+                  <label><input type="checkbox" name="pgNeeds" value="Infant / Child"> Child</label>
+                  <label><input type="checkbox" name="pgNeeds" value="PWD / Bedridden"> PWD</label>
+                  <label><input type="checkbox" name="pgNeeds" value="Pregnant"> Pregnant</label>
+                </div>
+              </div>
+
+              <p class="error-msg" id="pgSosError"></p>
+
+              <button type="submit" class="btn-sos-submit">Send SOS Rescue Request</button>
+            </form>
+          </div>
+
+          <div class="toggle-link">
+            <a id="flipBackToReports">Back to My Reports</a>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/store.js"></script>
+  <script src="../assets/js/resident-layout.js"></script>
+  <script>
+    var flipCard = document.getElementById("reportsFlipCard");
+    var currentUser = JuanMapStore.getCurrentUser();
+
+    function syncCardHeight() {
+      var activeFace = flipCard.classList.contains("is-flipped")
+        ? document.querySelector(".card-back")
+        : document.querySelector(".card-front");
+      if (activeFace) flipCard.style.height = activeFace.offsetHeight + "px";
+    }
+
+    function openSosOnReportsPage() {
+      document.getElementById("pgSosError").textContent = "";
+      if (currentUser) {
+        document.getElementById("pgName").value = currentUser.name || "";
+        document.getElementById("pgContact").value = currentUser.contact || "";
+        document.getElementById("pgLandmark").value = currentUser.address || "";
+      }
+      flipCard.classList.add("is-flipped");
+      JuanMapLayout.setNavActive("sos");
+      capturePageGPS();
+      syncCardHeight();
+    }
+
+    function backToReportsFront() {
+      renderMyReportsList();
+      flipCard.classList.remove("is-flipped");
+      JuanMapLayout.setNavActive("reports");
+      syncCardHeight();
+    }
+
+    JuanMapLayout.init({
+      rootPath: "../",
+      activePage: "reports",
+      onSosClick: openSosOnReportsPage,
+      onReportsClick: function (event) {
+        if (flipCard.classList.contains("is-flipped")) {
+          event.preventDefault();
+          backToReportsFront();
+        }
+      }
+    });
+
+    window.addEventListener("load", syncCardHeight);
+    window.addEventListener("resize", syncCardHeight);
+
+    function validateAndFormatPHMobile(rawInput) {
+      var cleaned = (rawInput || "").replace(/[\s\-()]/g, "");
+      if (/^\+639\d{9}$/.test(cleaned)) return { valid: true, formatted: "0" + cleaned.slice(3) };
+      if (/^639\d{9}$/.test(cleaned)) return { valid: true, formatted: "0" + cleaned.slice(2) };
+      if (/^09\d{9}$/.test(cleaned)) return { valid: true, formatted: cleaned };
+      return { valid: false, message: "Please enter a valid 11-digit PH mobile number (e.g. 0917-555-4321)." };
+    }
+
+    function buildProgressBarHtml(status) {
+      var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
+      if (status === "Resolved") {
+        s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
+      } else if (status === "Processing") {
+        s1 = "progress-step done"; s2 = "progress-step active";
+      }
+      return (
+        '<div class="progress-flow">' +
+        '  <div class="' + s1 + '">Reported</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s2 + '">Processing</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s3 + '">Resolved</div>' +
+        '</div>'
+      );
+    }
+
+    function renderMyReportsList() {
+      var reports = JuanMapStore.getMyReports();
+      var container = document.getElementById("myReportsListArea");
+
+      if (reports.length === 0) {
+        container.innerHTML =
+          '<div class="safety-advisory-box">' +
+          '  <strong>No SOS reports submitted on this device yet.</strong>' +
+          '  Click "Send Emergency SOS" below if you need flood rescue assistance.' +
+          '</div>';
+        syncCardHeight();
+        return;
+      }
+
+      var html = "";
+      for (var i = 0; i < reports.length; i++) {
+        var r = reports[i];
+        var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
+        var safeBtn = r.status !== "Resolved"
+          ? '<button type="button" class="btn-safe-mark" onclick="markPageReportResolved(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>'
+          : "";
+
+        html +=
+          '<div class="report-copy-card">' +
+          '  <div class="report-copy-header">' +
+          '    <span class="report-time-label">Reported &bull; ' + r.timestamp + '</span>' +
+          '    <span class="status-pill-badge ' + r.status.toLowerCase() + '">' + r.status + '</span>' +
+          '  </div>' +
+          buildProgressBarHtml(r.status) +
+          '  <div class="status-detail-list">' +
+          '    <div><strong>Name:</strong> ' + r.residentName + ' (' + r.contact + ')</div>' +
+          '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
+          '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
+          '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
+          '  </div>' +
+          safeBtn +
+          '</div>';
+      }
+
+      html +=
+        '<div class="hotline-bar"><span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span><a href="tel:0282921405">Call Post</a></div>' +
+        '<div class="status-actions"><button type="button" class="btn-secondary" onclick="renderMyReportsList()">Refresh Progress</button><a href="hazard-map.html" class="btn-secondary">View Hazard Map</a></div>';
+
+      container.innerHTML = html;
+      syncCardHeight();
+    }
+
+    function markPageReportResolved(reportId) {
+      JuanMapStore.updateTicketStatus(reportId, "Resolved");
+      renderMyReportsList();
+    }
+
+    renderMyReportsList();
+
+    function capturePageGPS() {
+      var gpsText = document.getElementById("pgGpsText");
+      var landmarkInput = document.getElementById("pgLandmark");
+      var landmarkLabel = document.getElementById("pgLandmarkLabel");
+      gpsText.textContent = "GPS: Detecting your location...";
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            var lat = pos.coords.latitude.toFixed(4);
+            var lng = pos.coords.longitude.toFixed(4);
+            document.getElementById("pgLat").value = lat;
+            document.getElementById("pgLng").value = lng;
+            gpsText.textContent = "GPS Locked: " + lat + ", " + lng;
+            landmarkInput.required = false;
+            landmarkLabel.textContent = "Address / Landmark (Optional — GPS Locked)";
+          },
+          function () {
+            gpsText.textContent = "GPS Unavailable — Enter address below";
+            landmarkInput.required = true;
+            landmarkLabel.textContent = "Exact Address / Landmark * (Required)";
+          },
+          { enableHighAccuracy: true, timeout: 7000 }
+        );
+      }
+    }
+
+    document.getElementById("btnPgRefreshGps").onclick = capturePageGPS;
+    document.getElementById("flipToSosForm").onclick = openSosOnReportsPage;
+    document.getElementById("flipBackToReports").onclick = backToReportsFront;
+
+    document.getElementById("pageSosForm").onsubmit = function (event) {
+      event.preventDefault();
+      var errorEl = document.getElementById("pgSosError");
+      var phoneCheck = validateAndFormatPHMobile(document.getElementById("pgContact").value.trim());
+      if (!phoneCheck.valid) {
+        errorEl.textContent = phoneCheck.message;
+        document.getElementById("pgContact").focus();
+        syncCardHeight();
+        return;
+      }
+      errorEl.textContent = "";
+
+      var selectedNeeds = [];
+      var boxes = document.querySelectorAll('input[name="pgNeeds"]:checked');
+      for (var i = 0; i < boxes.length; i++) selectedNeeds.push(boxes[i].value);
+
+      var latVal = Number(document.getElementById("pgLat").value) || 14.6972;
+      var lngVal = Number(document.getElementById("pgLng").value) || 120.9735;
+      var manualLandmark = document.getElementById("pgLandmark").value.trim() || ("Pinned via Device GPS (" + latVal + ", " + lngVal + ")");
+
+      JuanMapStore.addSosTicket({
+        residentName: document.getElementById("pgName").value.trim(),
+        contact: phoneCheck.formatted,
+        trappedCount: Number(document.getElementById("pgCount").value),
+        distressLevel: document.getElementById("pgDistress").value,
+        landmark: manualLandmark,
+        specialNeeds: selectedNeeds,
+        lat: latVal,
+        lng: lngVal,
+        elevation: 1.4
+      });
+
+      document.getElementById("pageSosForm").reset();
+      backToReportsFront();
+    };
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === "juanmap_sos_tickets") renderMyReportsList();
+    });
+  </script>
+</body>
+</html>

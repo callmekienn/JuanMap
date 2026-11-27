@@ -29,6 +29,7 @@
     <div class="modal-stage">
       <div class="flip-card" id="authFlipCard">
 
+        <!-- FRONT FACE: Sign In -->
         <section class="card-face card-front">
           <div>
             <h2>Sign In</h2>
@@ -56,8 +57,10 @@
           </div>
         </section>
 
+        <!-- BACK FACE: Emergency SOS Form / My Reports List / Sign Up -->
         <section class="card-face card-back">
 
+          <!-- 1. GUEST EMERGENCY SOS FORM -->
           <div id="sosFormView" class="hidden">
             <div>
               <h2 class="sos-heading">Emergency Flood SOS</h2>
@@ -126,23 +129,25 @@
             </div>
 
             <div class="toggle-link">
-              <a id="sosBackToLogin">Back to Sign In</a>
+              <a id="sosViewMyReportsLink">My Reports</a> &bull; <a id="sosBackToLogin">Back to Sign In</a>
             </div>
           </div>
 
-          <div id="sosStatusView" class="hidden">
+          <!-- 2. MY REPORTS LIST (AUTO-SAVED REPORT COPIES + SIMPLE PROGRESS) -->
+          <div id="myReportsView" class="hidden">
             <div>
-              <h2>SOS Rescue Ticket</h2>
-              <p class="subtitle">Live tracking with Barangay Dalandanan DRRMO.</p>
+              <h2>My SOS Reports</h2>
+              <p class="subtitle">Saved copies of your submitted reports &amp; current progress.</p>
 
-              <div id="guestTicketContainer"></div>
+              <div id="guestReportsContainer" style="max-height: 360px; overflow-y: auto;"></div>
             </div>
 
             <div class="toggle-link">
-              <a id="btnSendAnotherSos">Send Another SOS</a> &bull; <a id="statusBackToLogin">Back to Sign In</a>
+              <a id="btnSendAnotherSos">+ Submit Another SOS</a> &bull; <a id="reportsBackToLogin">Back to Sign In</a>
             </div>
           </div>
 
+          <!-- 3. SIGN UP / CREATE ACCOUNT FORM -->
           <div id="registerBackContent">
             <div>
               <h2>Create Account</h2>
@@ -201,9 +206,8 @@
   <script>
     var flipCard = document.getElementById("authFlipCard");
     var sosFormView = document.getElementById("sosFormView");
-    var sosStatusView = document.getElementById("sosStatusView");
+    var myReportsView = document.getElementById("myReportsView");
     var registerBack = document.getElementById("registerBackContent");
-    var activeGuestTicketId = null;
 
     function syncCardHeight() {
       var activeFace = flipCard.classList.contains("is-flipped")
@@ -214,7 +218,7 @@
 
     function setBackContent(viewToShow) {
       sosFormView.classList.add("hidden");
-      sosStatusView.classList.add("hidden");
+      myReportsView.classList.add("hidden");
       registerBack.classList.add("hidden");
       viewToShow.classList.remove("hidden");
     }
@@ -291,58 +295,80 @@
 
     document.getElementById("btnRefreshQuickGps").onclick = captureQuickGPS;
 
-    function renderGuestTicketStatus(ticketId) {
-      var tickets = JuanMapStore.getSosTickets();
-      var ticket = null;
-      for (var i = 0; i < tickets.length; i++) {
-        if (tickets[i].id === ticketId) { ticket = tickets[i]; break; }
+    function buildProgressBarHtml(status) {
+      var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
+      if (status === "Resolved") {
+        s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
+      } else if (status === "Processing") {
+        s1 = "progress-step done"; s2 = "progress-step active";
       }
-      if (!ticket) return;
+      return (
+        '<div class="progress-flow">' +
+        '  <div class="' + s1 + '">Reported</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s2 + '">Processing</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s3 + '">Resolved</div>' +
+        '</div>'
+      );
+    }
 
-      var s1 = "step-pill active", s2 = "step-pill", s3 = "step-pill";
-      if (ticket.status === "Rescued") { s1 = "step-pill done"; s2 = "step-pill done"; s3 = "step-pill done"; }
-      else if (ticket.status === "Dispatched") { s1 = "step-pill done"; s2 = "step-pill active"; }
+    function renderGuestMyReports() {
+      var reports = JuanMapStore.getMyReports();
+      var container = document.getElementById("guestReportsContainer");
 
-      var advisoryClass = ticket.distressLevel === "Critical" && ticket.status !== "Rescued"
-        ? "safety-advisory-box critical" : "safety-advisory-box";
-      var advisoryText = ticket.status === "Rescued"
-        ? "<strong>Status: Accounted For / Rescued</strong>This SOS ticket is closed. Stay at a safe evacuation center."
-        : ticket.distressLevel === "Critical"
-          ? "<strong>CRITICAL SAFETY REMINDER:</strong>Move to the highest floor immediately, turn off your main breaker, and keep your phone line open."
-          : "<strong>SAFETY &amp; EVACUATION REMINDER:</strong>Prepare medicines, IDs, and drinking water while awaiting rescue.";
+      if (reports.length === 0) {
+        container.innerHTML =
+          '<div class="safety-advisory-box">' +
+          '  <strong>No SOS reports submitted on this device yet.</strong>' +
+          '  Click "+ Submit Another SOS" below if you need flood rescue assistance.' +
+          '</div>';
+        syncCardHeight();
+        return;
+      }
 
-      var needsText = (ticket.specialNeeds && ticket.specialNeeds.length > 0) ? ticket.specialNeeds.join(", ") : "None";
-      var safeBtnHtml = ticket.status !== "Rescued"
-        ? '<button type="button" class="btn-safe-mark" id="btnGuestMarkSafe">I Am Now Safe / Cancel Rescue Dispatch</button>' : "";
+      var html = "";
+      for (var i = 0; i < reports.length; i++) {
+        var r = reports[i];
+        var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
+        var safeBtn = r.status !== "Resolved"
+          ? '<button type="button" class="btn-safe-mark" onclick="markGuestReportResolved(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>'
+          : "";
 
-      document.getElementById("guestTicketContainer").innerHTML =
-        '<div class="rescue-stepper"><div class="' + s1 + '">1. Received</div><div class="' + s2 + '">2. Dispatched</div><div class="' + s3 + '">3. Rescued</div></div>' +
-        '<div class="' + advisoryClass + '">' + advisoryText + '</div>' +
-        '<div class="status-card-box">' +
-        '  <div class="status-top-row"><span class="ticket-code">' + ticket.id + '</span><span class="status-pill-badge ' + ticket.status.toLowerCase() + '">' + ticket.status + '</span></div>' +
-        '  <div class="status-detail-list">' +
-        '    <div><strong>Resident:</strong> ' + ticket.residentName + ' (' + ticket.contact + ')</div>' +
-        '    <div><strong>Location:</strong> ' + ticket.landmark + '</div>' +
-        '    <div><strong>Trapped:</strong> ' + ticket.trappedCount + ' person(s) &bull; ' + ticket.distressLevel + '</div>' +
-        '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
-        '    <div><strong>Rescue Team:</strong> ' + (ticket.assignedTeam || "Waiting for DRRMO dispatch") + '</div>' +
-        '  </div>' +
+        html +=
+          '<div class="report-copy-card">' +
+          '  <div class="report-copy-header">' +
+          '    <span class="report-time-label">Reported &bull; ' + r.timestamp + '</span>' +
+          '    <span class="status-pill-badge ' + r.status.toLowerCase() + '">' + r.status + '</span>' +
+          '  </div>' +
+          buildProgressBarHtml(r.status) +
+          '  <div class="status-detail-list">' +
+          '    <div><strong>Name:</strong> ' + r.residentName + ' (' + r.contact + ')</div>' +
+          '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
+          '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
+          '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
+          '  </div>' +
+          safeBtn +
+          '</div>';
+      }
+
+      html +=
+        '<div class="hotline-bar">' +
+        '  <span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span>' +
+        '  <a href="tel:0282921405">Call Post</a>' +
         '</div>' +
-        '<div class="hotline-bar"><span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span><a href="tel:0282921405">Call Post</a></div>' +
-        '<div class="status-actions"><button type="button" class="btn-secondary" id="btnGuestRefresh">Refresh Status</button><a href="residents/hazard-map.html" class="btn-secondary">View Hazard Map</a></div>' +
-        safeBtnHtml;
+        '<div class="status-actions">' +
+        '  <button type="button" class="btn-secondary" onclick="renderGuestMyReports()">Refresh Progress</button>' +
+        '  <a href="residents/hazard-map.html" class="btn-secondary">View Hazard Map</a>' +
+        '</div>';
 
-      var refreshBtn = document.getElementById("btnGuestRefresh");
-      if (refreshBtn) refreshBtn.onclick = function () { renderGuestTicketStatus(ticketId); };
-
-      var safeBtn = document.getElementById("btnGuestMarkSafe");
-      if (safeBtn) {
-        safeBtn.onclick = function () {
-          JuanMapStore.updateTicketStatus(ticketId, "Rescued", "Self-Evacuated / Safe");
-          renderGuestTicketStatus(ticketId);
-        };
-      }
+      container.innerHTML = html;
       syncCardHeight();
+    }
+
+    function markGuestReportResolved(reportId) {
+      JuanMapStore.updateTicketStatus(reportId, "Resolved");
+      renderGuestMyReports();
     }
 
     function openGuestSosCard() {
@@ -356,15 +382,27 @@
       }
       notice.classList.add("hidden");
       JuanMapStore.logout();
-      if (activeGuestTicketId) {
-        flipToBackView(sosStatusView, "sos", function () { renderGuestTicketStatus(activeGuestTicketId); });
-      } else {
-        flipToBackView(sosFormView, "sos", function () { captureQuickGPS(); });
-      }
+      flipToBackView(sosFormView, "sos", function () {
+        captureQuickGPS();
+      });
     }
 
-    JuanMapLayout.init({ rootPath: "", activePage: "signin", onSosClick: openGuestSosCard, onSignInClick: flipToSignIn });
+    function openGuestReportsCard() {
+      flipToBackView(myReportsView, "reports", function () {
+        renderGuestMyReports();
+      });
+    }
+
+    JuanMapLayout.init({
+      rootPath: "",
+      activePage: "signin",
+      onSosClick: openGuestSosCard,
+      onReportsClick: openGuestReportsCard,
+      onSignInClick: flipToSignIn
+    });
+
     document.getElementById("btnGuestSOS").onclick = openGuestSosCard;
+    document.getElementById("sosViewMyReportsLink").onclick = openGuestReportsCard;
 
     window.addEventListener("load", function () {
       if (window.location.search.indexOf("sos=1") !== -1) openGuestSosCard();
@@ -392,7 +430,7 @@
       var lngVal = Number(document.getElementById("sosLng").value) || 120.9735;
       var manualLandmark = document.getElementById("sosLandmark").value.trim() || ("Pinned via Device GPS (" + latVal + ", " + lngVal + ")");
 
-      var newTicket = JuanMapStore.addSosTicket({
+      JuanMapStore.addSosTicket({
         residentName: document.getElementById("sosName").value.trim(),
         contact: phoneCheck.formatted,
         trappedCount: Number(document.getElementById("sosCount").value),
@@ -404,16 +442,17 @@
         elevation: 1.4
       });
 
-      activeGuestTicketId = newTicket.id;
-      flipToBackView(sosStatusView, "sos", function () { renderGuestTicketStatus(activeGuestTicketId); });
+      document.getElementById("quickSosForm").reset();
+      openGuestReportsCard();
     };
 
     document.getElementById("btnSendAnotherSos").onclick = function () {
-      activeGuestTicketId = null;
       document.getElementById("quickSosForm").reset();
       document.getElementById("sosFormError").textContent = "";
       document.getElementById("sosAlreadyOpenNotice").classList.add("hidden");
-      flipToBackView(sosFormView, "sos", function () { captureQuickGPS(); });
+      flipToBackView(sosFormView, "sos", function () {
+        captureQuickGPS();
+      });
     };
 
     document.getElementById("showRegister").onclick = function () {
@@ -423,10 +462,12 @@
 
     document.getElementById("showLogin").onclick = flipToSignIn;
     document.getElementById("sosBackToLogin").onclick = flipToSignIn;
-    document.getElementById("statusBackToLogin").onclick = flipToSignIn;
+    document.getElementById("reportsBackToLogin").onclick = flipToSignIn;
 
     window.addEventListener("storage", function (e) {
-      if (e.key === "juanmap_sos_tickets" && activeGuestTicketId) renderGuestTicketStatus(activeGuestTicketId);
+      if (e.key === "juanmap_sos_tickets" && !myReportsView.classList.contains("hidden")) {
+        renderGuestMyReports();
+      }
     });
 
     document.getElementById("loginForm").onsubmit = function (event) {

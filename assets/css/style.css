@@ -44,6 +44,7 @@ body {
   z-index: 2;
 }
 
+/* Consistent Top Header across ALL pages */
 .top-header {
   background-color: #164473;
   color: #ffffff;
@@ -92,6 +93,7 @@ body {
   line-height: 1.2;
 }
 
+/* Uniform Top Bar Action Pill Buttons */
 .header-nav {
   display: flex;
   align-items: center;
@@ -155,6 +157,7 @@ body {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
+/* Centered Card Stage */
 .center-wrapper {
   width: 100%;
   max-width: 460px;
@@ -210,6 +213,7 @@ body {
   font-weight: 700;
 }
 
+/* 3D Flip-Card */
 .modal-stage {
   width: 100%;
   perspective: 1400px;
@@ -372,60 +376,94 @@ body {
   height: auto;
 }
 
-.sample-chips {
+/* 3-Step Report Progress Bar: Reported -> Processing -> Resolved */
+.progress-flow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-  font-size: 12px;
-  color: #6b7280;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 10px;
 }
 
-.sample-chip-btn {
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #164473;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.sample-chip-btn:hover {
-  background-color: #e2e8f0;
-}
-
-.rescue-stepper {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.step-pill {
+.progress-step {
+  flex: 1;
   text-align: center;
   font-size: 11px;
   font-weight: 600;
   padding: 5px 4px;
   border-radius: 4px;
-  background-color: #e2e8f0;
+  background-color: #f1f5f9;
   color: #64748b;
   border: 1px solid #cbd5e1;
 }
 
-.step-pill.active {
+.progress-step.active {
   background-color: #164473;
   color: #ffffff;
   border-color: #164473;
 }
 
-.step-pill.done {
+.progress-step.done {
   background-color: #dcfce7;
   color: #166534;
   border-color: #86efac;
+}
+
+.progress-arrow {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+/* Report Copy Card */
+.report-copy-card {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 13px;
+  margin-bottom: 10px;
+}
+
+.report-copy-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.report-time-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #164473;
+}
+
+.status-pill-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-pill-badge.processing {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-pill-badge.resolved {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.status-detail-list {
+  font-size: 13px;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .safety-advisory-box {
@@ -439,65 +477,9 @@ body {
   margin-bottom: 10px;
 }
 
-.safety-advisory-box.critical {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
-}
-
 .safety-advisory-box strong {
   display: block;
   margin-bottom: 2px;
-}
-
-.status-card-box {
-  background-color: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  padding: 14px;
-  margin-bottom: 10px;
-}
-
-.status-top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.ticket-code {
-  font-size: 16px;
-  font-weight: 700;
-  color: #164473;
-}
-
-.status-pill-badge {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 4px;
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-.status-pill-badge.dispatched {
-  background-color: #dbeafe;
-  color: #1e40af;
-}
-
-.status-pill-badge.rescued {
-  background-color: #dcfce7;
-  color: #166534;
-}
-
-.status-detail-list {
-  font-size: 13px;
-  color: #374151;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
 }
 
 .hotline-bar {
@@ -510,7 +492,7 @@ body {
   padding: 8px 12px;
   font-size: 12px;
   color: #1e3a8a;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .hotline-bar a {
@@ -526,7 +508,7 @@ body {
 .status-actions {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .btn-primary {
@@ -601,7 +583,7 @@ body {
   background-color: #ffffff;
   color: #166534;
   border: 1px solid #86efac;
-  padding: 8px 12px;
+  padding: 7px 12px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -635,6 +617,7 @@ body {
   text-align: center;
 }
 
+/* Hazard Map Workspace Layout */
 body.map-page-body {
   height: 100vh;
   overflow: hidden;

@@ -21,14 +21,12 @@
       <div class="layer-toggles">
         <label><input type="checkbox" id="toggleZones" checked> Flood Hazard Zones</label>
         <label><input type="checkbox" id="toggleEvac" checked> Evacuation Centers</label>
-        <label><input type="checkbox" id="toggleSos" checked> Active Rescue Areas (SOS)</label>
       </div>
 
       <div class="legend-list">
         <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> High Flood Risk (Waist/Chest Deep)</div>
         <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Moderate Flood (Knee/Ankle Deep)</div>
         <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Open Evacuation Center</div>
-        <div class="legend-item"><span class="dot" style="background:#2563eb;"></span> Active DRRMO Rescue Pin</div>
       </div>
 
       <button type="button" class="btn-primary" id="btnFindNearestEvac">
@@ -58,7 +56,6 @@
 
     var floodZonesLayer = L.layerGroup().addTo(map);
     var evacCentersLayer = L.layerGroup().addTo(map);
-    var activeSosLayer = L.layerGroup().addTo(map);
 
     var hazardZones = [
       { name: "Purok 3 - Miranda St. Lowland", level: "High Risk (Waist to Chest Deep)", color: "#dc2626", lat: 14.6965, lng: 120.9722, radius: 170, advisory: "Not passable to light vehicles. Avoid area or request boat rescue." },
@@ -86,23 +83,8 @@
         .addTo(evacCentersLayer);
     }
 
-    function loadActiveSosPins() {
-      activeSosLayer.clearLayers();
-      var tickets = JuanMapStore.getSosTickets();
-      for (var k = 0; k < tickets.length; k++) {
-        var t = tickets[k];
-        if (t.status === "Rescued") continue;
-        L.circleMarker([t.lat, t.lng], { radius: 7, color: "#1e3a8a", fillColor: "#2563eb", fillOpacity: 0.9, weight: 2 })
-          .bindPopup("<strong>Active Rescue Ticket (" + t.id + ")</strong><br>Severity: " + t.distressLevel + " (" + t.trappedCount + " trapped)<br>Location: " + t.landmark + "<br>Status: " + t.status)
-          .addTo(activeSosLayer);
-      }
-    }
-
-    loadActiveSosPins();
-
     document.getElementById("toggleZones").onchange = function () { this.checked ? map.addLayer(floodZonesLayer) : map.removeLayer(floodZonesLayer); };
     document.getElementById("toggleEvac").onchange = function () { this.checked ? map.addLayer(evacCentersLayer) : map.removeLayer(evacCentersLayer); };
-    document.getElementById("toggleSos").onchange = function () { this.checked ? map.addLayer(activeSosLayer) : map.removeLayer(activeSosLayer); };
 
     function getDistanceMeters(lat1, lon1, lat2, lon2) {
       var R = 6371000;
@@ -147,10 +129,6 @@
         computeNearest(14.6972, 120.9735, false);
       }
     };
-
-    window.addEventListener("storage", function (e) {
-      if (e.key === "juanmap_sos_tickets") loadActiveSosPins();
-    });
   </script>
 </body>
 </html>

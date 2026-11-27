@@ -2,6 +2,7 @@
 var JuanMapStore = (function () {
   var USERS_KEY = "juanmap_users";
   var TICKETS_KEY = "juanmap_sos_tickets";
+  var MY_REPORTS_KEY = "juanmap_my_report_ids";
   var SESSION_KEY = "juanmap_current_user";
 
   function normalizePhone(raw) {
@@ -10,6 +11,13 @@ var JuanMapStore = (function () {
     if (/^639\d{9}$/.test(cleaned)) return "0" + cleaned.slice(2);
     if (/^09\d{9}$/.test(cleaned)) return cleaned;
     return raw ? raw.trim() : "";
+  }
+
+  function normalizeStatus(rawStatus) {
+    var s = (rawStatus || "").toLowerCase();
+    if (s === "dispatched" || s === "processing") return "Processing";
+    if (s === "rescued" || s === "resolved") return "Resolved";
+    return "Reported";
   }
 
   function initSeedData() {
@@ -41,7 +49,11 @@ var JuanMapStore = (function () {
 
   function getSosTickets() {
     try {
-      return JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
+      var list = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
+      for (var i = 0; i < list.length; i++) {
+        list[i].status = normalizeStatus(list[i].status);
+      }
+      return list;
     } catch (e) {
       return [];
     }
@@ -49,6 +61,22 @@ var JuanMapStore = (function () {
 
   function saveSosTickets(list) {
     localStorage.setItem(TICKETS_KEY, JSON.stringify(list));
+  }
+
+  function getSavedDeviceReportIds() {
+    try {
+      return JSON.parse(localStorage.getItem(MY_REPORTS_KEY) || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function rememberDeviceReportId(reportId) {
+    var ids = getSavedDeviceReportIds();
+    if (ids.indexOf(reportId) === -1) {
+      ids.unshift(reportId);
+      localStorage.setItem(MY_REPORTS_KEY, JSON.stringify(ids));
+    }
   }
 
   function addSosTicket(payload) {
@@ -70,24 +98,21 @@ var JuanMapStore = (function () {
       lat: Number(payload.lat) || 14.6972,
       lng: Number(payload.lng) || 120.9735,
       elevation: payload.elevation || 1.4,
-      status: payload.status || "Pending",
-      assignedTeam: payload.assignedTeam || null,
+      status: normalizeStatus(payload.status || "Reported"),
       timestamp: payload.timestamp || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     };
 
     list.unshift(ticket);
     saveSosTickets(list);
+    rememberDeviceReportId(ticket.id);
     return ticket;
   }
 
-  function updateTicketStatus(ticketId, newStatus, assignedTeam) {
+  function updateTicketStatus(ticketId, newStatus) {
     var list = getSosTickets();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ticketId) {
-        list[i].status = newStatus;
-        if (assignedTeam !== undefined) {
-          list[i].assignedTeam = assignedTeam;
-        }
+        list[i].status = normalizeStatus(newStatus);
       }
     }
     saveSosTickets(list);
@@ -100,6 +125,24 @@ var JuanMapStore = (function () {
     } catch (e) {
       return null;
     }
+  }
+
+  function getMyReports() {
+    var all = getSosTickets();
+    var deviceIds = getSavedDeviceReportIds();
+    var user = getCurrentUser();
+    var userPhone = user && user.contact ? normalizePhone(user.contact) : "";
+    var mine = [];
+
+    for (var i = 0; i < all.length; i++) {
+      var t = all[i];
+      var isOnDevice = deviceIds.indexOf(t.id) !== -1;
+      var isUserPhone = userPhone && normalizePhone(t.contact) === userPhone;
+      if (isOnDevice || isUserPhone) {
+        mine.push(t);
+      }
+    }
+    return mine;
   }
 
   function login(identifier, password) {
@@ -163,11 +206,13 @@ var JuanMapStore = (function () {
 
   return {
     normalizePhone: normalizePhone,
+    normalizeStatus: normalizeStatus,
     getUsers: getUsers,
     getSosTickets: getSosTickets,
     addSosTicket: addSosTicket,
     updateTicketStatus: updateTicketStatus,
     getCurrentUser: getCurrentUser,
+    getMyReports: getMyReports,
     login: login,
     registerResident: registerResident,
     logout: logout

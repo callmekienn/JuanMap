@@ -3,7 +3,7 @@ var JuanMapLayout = (function () {
   function init(options) {
     var opts = options || {};
     var root = opts.rootPath || "";
-    var activePage = opts.activePage || "";
+    var activePage = opts.activePage || ""; // "signin", "sos", "reports", "hazard"
     var currentUser = (typeof JuanMapStore !== "undefined" && JuanMapStore.getCurrentUser)
       ? JuanMapStore.getCurrentUser()
       : null;
@@ -15,9 +15,9 @@ var JuanMapLayout = (function () {
         ? '<button type="button" class="nav-sos-btn' + (activePage === "sos" ? " active" : "") + '" id="navSharedSosBtn">Emergency SOS</button>'
         : '<a href="' + (isLoggedInResident ? root + "residents/sos-portal.html" : root + "index.html?sos=1") + '" class="nav-sos-btn' + (activePage === "sos" ? " active" : "") + '">Emergency SOS</a>';
 
-      var trackerHtml = typeof opts.onTrackerClick === "function"
-        ? '<button type="button" class="' + (activePage === "tracker" ? "active" : "") + '" id="navSharedTrackerBtn">Track Ticket</button>'
-        : '<a href="' + root + 'residents/ticket-tracker.html" class="' + (activePage === "tracker" ? "active" : "") + '">Track Ticket</a>';
+      var reportsHtml = typeof opts.onReportsClick === "function"
+        ? '<button type="button" class="' + (activePage === "reports" ? "active" : "") + '" id="navSharedReportsBtn">My Reports</button>'
+        : '<a href="' + root + 'residents/my-reports.html" class="' + (activePage === "reports" ? "active" : "") + '">My Reports</a>';
 
       var hazardHtml = '<a href="' + root + 'residents/hazard-map.html" class="' + (activePage === "hazard" ? "active" : "") + '">Flood Hazard Map</a>';
 
@@ -45,7 +45,7 @@ var JuanMapLayout = (function () {
         '</div>' +
         '<nav class="header-nav">' +
         sosHtml +
-        trackerHtml +
+        reportsHtml +
         hazardHtml +
         authHtml +
         '</nav>';
@@ -53,8 +53,8 @@ var JuanMapLayout = (function () {
       var sosBtn = document.getElementById("navSharedSosBtn");
       if (sosBtn && typeof opts.onSosClick === "function") sosBtn.onclick = opts.onSosClick;
 
-      var trackerBtn = document.getElementById("navSharedTrackerBtn");
-      if (trackerBtn && typeof opts.onTrackerClick === "function") trackerBtn.onclick = opts.onTrackerClick;
+      var reportsBtn = document.getElementById("navSharedReportsBtn");
+      if (reportsBtn && typeof opts.onReportsClick === "function") reportsBtn.onclick = opts.onReportsClick;
 
       var signInBtn = document.getElementById("navSharedSignInBtn");
       if (signInBtn && typeof opts.onSignInClick === "function") signInBtn.onclick = opts.onSignInClick;
@@ -106,9 +106,9 @@ var JuanMapLayout = (function () {
     if (activeKey === "sos") {
       var sos = document.getElementById("navSharedSosBtn");
       if (sos) sos.classList.add("active");
-    } else if (activeKey === "tracker") {
-      var trk = document.getElementById("navSharedTrackerBtn");
-      if (trk) trk.classList.add("active");
+    } else if (activeKey === "reports") {
+      var rep = document.getElementById("navSharedReportsBtn");
+      if (rep) rep.classList.add("active");
     } else if (activeKey === "signin") {
       var si = document.getElementById("navSharedSignInBtn");
       if (si) si.classList.add("active");

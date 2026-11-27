@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JuanMap - Live SOS Ticket Tracker</title>
+  <title>JuanMap - My SOS Reports</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
@@ -16,32 +16,15 @@
 
   <main class="center-wrapper">
     <div class="modal-stage">
-      <div class="flip-card" id="trackerFlipCard">
+      <div class="flip-card" id="reportsFlipCard">
 
+        <!-- FRONT FACE: Auto-Loaded List of Report Copies -->
         <section class="card-face card-front">
           <div>
-            <h2>Live SOS Ticket Tracker</h2>
-            <p class="subtitle">Enter your 11-digit mobile number or SOS Ticket ID.</p>
+            <h2>My SOS Reports</h2>
+            <p class="subtitle">Saved copies of your submitted reports &amp; current progress.</p>
 
-            <form id="trackSearchForm" style="margin-bottom: 8px;">
-              <div class="form-row">
-                <div class="form-group" style="margin-bottom: 0;">
-                  <input type="text" id="trackQueryInput" required placeholder="0917-889-4321 or SOS-101">
-                </div>
-                <button type="submit" class="btn-primary" style="width: auto; height: 38px; margin-top: 0; padding: 0 18px;">
-                  Track
-                </button>
-              </div>
-            </form>
-
-            <div class="sample-chips">
-              <span>Quick test:</span>
-              <button type="button" class="sample-chip-btn" onclick="quickSearchTicket('SOS-101')">SOS-101</button>
-              <button type="button" class="sample-chip-btn" onclick="quickSearchTicket('SOS-102')">SOS-102</button>
-              <button type="button" class="sample-chip-btn" onclick="quickSearchTicket('09178894321')">0917-889-4321</button>
-            </div>
-
-            <div id="trackerResultsArea" style="max-height: 360px; overflow-y: auto;"></div>
+            <div id="myReportsListArea" style="max-height: 370px; overflow-y: auto;"></div>
           </div>
 
           <div class="toggle-link">
@@ -49,36 +32,37 @@
           </div>
         </section>
 
+        <!-- BACK FACE: Emergency Flood SOS Form -->
         <section class="card-face card-back">
           <div>
             <h2 class="sos-heading">Emergency Flood SOS</h2>
             <p class="subtitle">Essential rescue details only — no account required.</p>
 
-            <form id="trackerSosForm">
-              <input type="hidden" id="trkLat" value="14.6972">
-              <input type="hidden" id="trkLng" value="120.9735">
+            <form id="pageSosForm">
+              <input type="hidden" id="pgLat" value="14.6972">
+              <input type="hidden" id="pgLng" value="120.9735">
 
               <div class="form-row">
                 <div class="form-group">
                   <label>Full Name *</label>
-                  <input type="text" id="trkName" required placeholder="Juan Dela Cruz">
+                  <input type="text" id="pgName" required placeholder="Juan Dela Cruz">
                 </div>
 
                 <div class="form-group">
                   <label>Mobile Number *</label>
-                  <input type="tel" id="trkContact" inputmode="tel" maxlength="16" required placeholder="0917-555-4321">
+                  <input type="tel" id="pgContact" inputmode="tel" maxlength="16" required placeholder="0917-555-4321">
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-group">
                   <label>People Trapped *</label>
-                  <input type="number" id="trkCount" min="1" value="1" required>
+                  <input type="number" id="pgCount" min="1" value="1" required>
                 </div>
 
                 <div class="form-group">
                   <label>Flood Severity *</label>
-                  <select id="trkDistress" required>
+                  <select id="pgDistress" required>
                     <option value="Critical">Critical (Waist/Chest deep)</option>
                     <option value="Relief">Relief (Need evacuation/aid)</option>
                     <option value="Safe">Safe (Monitoring only)</option>
@@ -87,33 +71,33 @@
               </div>
 
               <div class="gps-status-bar">
-                <span id="trkGpsText">GPS: Detecting your location...</span>
-                <button type="button" id="btnTrkRefreshGps">Refresh GPS</button>
+                <span id="pgGpsText">GPS: Detecting your location...</span>
+                <button type="button" id="btnPgRefreshGps">Refresh GPS</button>
               </div>
 
               <div class="form-group">
-                <label id="trkLandmarkLabel">Exact Address / Landmark *</label>
-                <input type="text" id="trkLandmark" required placeholder="e.g. Purok 3, Miranda St. near red gate">
+                <label id="pgLandmarkLabel">Exact Address / Landmark *</label>
+                <input type="text" id="pgLandmark" required placeholder="e.g. Purok 3, Miranda St. near red gate">
               </div>
 
               <div class="form-group">
                 <label>Special Needs (Optional)</label>
                 <div class="quick-tags">
-                  <label><input type="checkbox" name="trkNeeds" value="Senior Citizen"> Senior</label>
-                  <label><input type="checkbox" name="trkNeeds" value="Infant / Child"> Child</label>
-                  <label><input type="checkbox" name="trkNeeds" value="PWD / Bedridden"> PWD</label>
-                  <label><input type="checkbox" name="trkNeeds" value="Pregnant"> Pregnant</label>
+                  <label><input type="checkbox" name="pgNeeds" value="Senior Citizen"> Senior</label>
+                  <label><input type="checkbox" name="pgNeeds" value="Infant / Child"> Child</label>
+                  <label><input type="checkbox" name="pgNeeds" value="PWD / Bedridden"> PWD</label>
+                  <label><input type="checkbox" name="pgNeeds" value="Pregnant"> Pregnant</label>
                 </div>
               </div>
 
-              <p class="error-msg" id="trkSosError"></p>
+              <p class="error-msg" id="pgSosError"></p>
 
               <button type="submit" class="btn-sos-submit">Send SOS Rescue Request</button>
             </form>
           </div>
 
           <div class="toggle-link">
-            <a id="flipBackToTracker">Back to Track Ticket</a>
+            <a id="flipBackToReports">Back to My Reports</a>
           </div>
         </section>
 
@@ -126,8 +110,8 @@
   <script src="../assets/js/store.js"></script>
   <script src="../assets/js/resident-layout.js"></script>
   <script>
-    var flipCard = document.getElementById("trackerFlipCard");
-    var queryInput = document.getElementById("trackQueryInput");
+    var flipCard = document.getElementById("reportsFlipCard");
+    var currentUser = JuanMapStore.getCurrentUser();
 
     function syncCardHeight() {
       var activeFace = flipCard.classList.contains("is-flipped")
@@ -136,28 +120,34 @@
       if (activeFace) flipCard.style.height = activeFace.offsetHeight + "px";
     }
 
-    function openSosOnTracker() {
-      document.getElementById("trkSosError").textContent = "";
+    function openSosOnReportsPage() {
+      document.getElementById("pgSosError").textContent = "";
+      if (currentUser) {
+        document.getElementById("pgName").value = currentUser.name || "";
+        document.getElementById("pgContact").value = currentUser.contact || "";
+        document.getElementById("pgLandmark").value = currentUser.address || "";
+      }
       flipCard.classList.add("is-flipped");
       JuanMapLayout.setNavActive("sos");
-      captureTrackerGPS();
+      capturePageGPS();
       syncCardHeight();
     }
 
-    function backToTrackerFront() {
+    function backToReportsFront() {
+      renderMyReportsList();
       flipCard.classList.remove("is-flipped");
-      JuanMapLayout.setNavActive("tracker");
+      JuanMapLayout.setNavActive("reports");
       syncCardHeight();
     }
 
     JuanMapLayout.init({
       rootPath: "../",
-      activePage: "tracker",
-      onSosClick: openSosOnTracker,
-      onTrackerClick: function (event) {
+      activePage: "reports",
+      onSosClick: openSosOnReportsPage,
+      onReportsClick: function (event) {
         if (flipCard.classList.contains("is-flipped")) {
           event.preventDefault();
-          backToTrackerFront();
+          backToReportsFront();
         }
       }
     });
@@ -173,66 +163,58 @@
       return { valid: false, message: "Please enter a valid 11-digit PH mobile number (e.g. 0917-555-4321)." };
     }
 
-    function quickSearchTicket(val) {
-      queryInput.value = val;
-      runTicketSearch();
+    function buildProgressBarHtml(status) {
+      var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
+      if (status === "Resolved") {
+        s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
+      } else if (status === "Processing") {
+        s1 = "progress-step done"; s2 = "progress-step active";
+      }
+      return (
+        '<div class="progress-flow">' +
+        '  <div class="' + s1 + '">Reported</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s2 + '">Processing</div>' +
+        '  <span class="progress-arrow">&rarr;</span>' +
+        '  <div class="' + s3 + '">Resolved</div>' +
+        '</div>'
+      );
     }
 
-    function runTicketSearch() {
-      var rawQuery = queryInput.value.trim();
-      var container = document.getElementById("trackerResultsArea");
-      if (!rawQuery) return;
+    function renderMyReportsList() {
+      var reports = JuanMapStore.getMyReports();
+      var container = document.getElementById("myReportsListArea");
 
-      var phoneCheck = validateAndFormatPHMobile(rawQuery);
-      var normalized = phoneCheck.valid ? phoneCheck.formatted : rawQuery.toLowerCase();
-      var all = JuanMapStore.getSosTickets();
-      var matches = [];
-
-      for (var i = 0; i < all.length; i++) {
-        var t = all[i];
-        var tPhone = validateAndFormatPHMobile(t.contact);
-        var tNorm = tPhone.valid ? tPhone.formatted : (t.contact || "").toLowerCase();
-        var tId = (t.id || "").toLowerCase();
-        if (tNorm === normalized || tId === normalized) matches.push(t);
-      }
-
-      if (matches.length === 0) {
+      if (reports.length === 0) {
         container.innerHTML =
-          '<div class="safety-advisory-box"><strong>No matching SOS ticket found.</strong>Check your 11-digit mobile number or Ticket ID, or click "Send Emergency SOS" below.</div>';
+          '<div class="safety-advisory-box">' +
+          '  <strong>No SOS reports submitted on this device yet.</strong>' +
+          '  Click "Send Emergency SOS" below if you need flood rescue assistance.' +
+          '</div>';
         syncCardHeight();
         return;
       }
 
       var html = "";
-      for (var j = 0; j < matches.length; j++) {
-        var ticket = matches[j];
-        var isLatest = j === 0;
-        if (isLatest) {
-          var s1 = "step-pill active", s2 = "step-pill", s3 = "step-pill";
-          if (ticket.status === "Rescued") { s1 = "step-pill done"; s2 = "step-pill done"; s3 = "step-pill done"; }
-          else if (ticket.status === "Dispatched") { s1 = "step-pill done"; s2 = "step-pill active"; }
-
-          var advClass = ticket.distressLevel === "Critical" && ticket.status !== "Rescued" ? "safety-advisory-box critical" : "safety-advisory-box";
-          var advText = ticket.status === "Rescued"
-            ? "<strong>Status: Accounted For / Rescued</strong>This SOS ticket is closed. Stay at a safe evacuation center."
-            : ticket.distressLevel === "Critical"
-              ? "<strong>CRITICAL SAFETY REMINDER:</strong>Move to the highest floor immediately, turn off your main breaker, and keep your phone line open."
-              : "<strong>SAFETY &amp; EVACUATION REMINDER:</strong>Prepare medicines, IDs, and drinking water while awaiting rescue.";
-
-          html += '<div class="rescue-stepper"><div class="' + s1 + '">1. Received</div><div class="' + s2 + '">2. Dispatched</div><div class="' + s3 + '">3. Rescued</div></div><div class="' + advClass + '">' + advText + '</div>';
-        }
-
-        var safeBtn = ticket.status !== "Rescued"
-          ? '<button type="button" class="btn-safe-mark" onclick="markTrackedSafe(\'' + ticket.id + '\')">I Am Now Safe / Cancel Rescue Dispatch</button>' : "";
+      for (var i = 0; i < reports.length; i++) {
+        var r = reports[i];
+        var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
+        var safeBtn = r.status !== "Resolved"
+          ? '<button type="button" class="btn-safe-mark" onclick="markPageReportResolved(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>'
+          : "";
 
         html +=
-          '<div class="status-card-box">' +
-          '  <div class="status-top-row"><span class="ticket-code">' + ticket.id + '</span><span class="status-pill-badge ' + ticket.status.toLowerCase() + '">' + ticket.status + '</span></div>' +
+          '<div class="report-copy-card">' +
+          '  <div class="report-copy-header">' +
+          '    <span class="report-time-label">Reported &bull; ' + r.timestamp + '</span>' +
+          '    <span class="status-pill-badge ' + r.status.toLowerCase() + '">' + r.status + '</span>' +
+          '  </div>' +
+          buildProgressBarHtml(r.status) +
           '  <div class="status-detail-list">' +
-          '    <div><strong>Resident:</strong> ' + ticket.residentName + ' (' + ticket.contact + ')</div>' +
-          '    <div><strong>Location:</strong> ' + ticket.landmark + '</div>' +
-          '    <div><strong>Trapped:</strong> ' + ticket.trappedCount + ' person(s) &bull; ' + ticket.distressLevel + '</div>' +
-          '    <div><strong>Rescue Team:</strong> ' + (ticket.assignedTeam || "Waiting for DRRMO dispatch") + '</div>' +
+          '    <div><strong>Name:</strong> ' + r.residentName + ' (' + r.contact + ')</div>' +
+          '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
+          '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
+          '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
           '  </div>' +
           safeBtn +
           '</div>';
@@ -240,32 +222,23 @@
 
       html +=
         '<div class="hotline-bar"><span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span><a href="tel:0282921405">Call Post</a></div>' +
-        '<div class="status-actions"><button type="button" class="btn-secondary" onclick="runTicketSearch()">Refresh Status</button><a href="hazard-map.html" class="btn-secondary">View Hazard Map</a></div>';
+        '<div class="status-actions"><button type="button" class="btn-secondary" onclick="renderMyReportsList()">Refresh Progress</button><a href="hazard-map.html" class="btn-secondary">View Hazard Map</a></div>';
 
       container.innerHTML = html;
       syncCardHeight();
     }
 
-    function markTrackedSafe(ticketId) {
-      JuanMapStore.updateTicketStatus(ticketId, "Rescued", "Self-Evacuated / Safe");
-      runTicketSearch();
+    function markPageReportResolved(reportId) {
+      JuanMapStore.updateTicketStatus(reportId, "Resolved");
+      renderMyReportsList();
     }
 
-    var currentUser = JuanMapStore.getCurrentUser();
-    if (currentUser && currentUser.contact) {
-      queryInput.value = currentUser.contact;
-      runTicketSearch();
-    }
+    renderMyReportsList();
 
-    document.getElementById("trackSearchForm").onsubmit = function (event) {
-      event.preventDefault();
-      runTicketSearch();
-    };
-
-    function captureTrackerGPS() {
-      var gpsText = document.getElementById("trkGpsText");
-      var landmarkInput = document.getElementById("trkLandmark");
-      var landmarkLabel = document.getElementById("trkLandmarkLabel");
+    function capturePageGPS() {
+      var gpsText = document.getElementById("pgGpsText");
+      var landmarkInput = document.getElementById("pgLandmark");
+      var landmarkLabel = document.getElementById("pgLandmarkLabel");
       gpsText.textContent = "GPS: Detecting your location...";
 
       if (navigator.geolocation) {
@@ -273,12 +246,11 @@
           function (pos) {
             var lat = pos.coords.latitude.toFixed(4);
             var lng = pos.coords.longitude.toFixed(4);
-            document.getElementById("trkLat").value = lat;
-            document.getElementById("trkLng").value = lng;
+            document.getElementById("pgLat").value = lat;
+            document.getElementById("pgLng").value = lng;
             gpsText.textContent = "GPS Locked: " + lat + ", " + lng;
             landmarkInput.required = false;
             landmarkLabel.textContent = "Address / Landmark (Optional — GPS Locked)";
-            landmarkInput.placeholder = "Optional: floor, gate color, or landmark";
           },
           function () {
             gpsText.textContent = "GPS Unavailable — Enter address below";
@@ -290,35 +262,35 @@
       }
     }
 
-    document.getElementById("btnTrkRefreshGps").onclick = captureTrackerGPS;
-    document.getElementById("flipToSosForm").onclick = openSosOnTracker;
-    document.getElementById("flipBackToTracker").onclick = backToTrackerFront;
+    document.getElementById("btnPgRefreshGps").onclick = capturePageGPS;
+    document.getElementById("flipToSosForm").onclick = openSosOnReportsPage;
+    document.getElementById("flipBackToReports").onclick = backToReportsFront;
 
-    document.getElementById("trackerSosForm").onsubmit = function (event) {
+    document.getElementById("pageSosForm").onsubmit = function (event) {
       event.preventDefault();
-      var errorEl = document.getElementById("trkSosError");
-      var phoneCheck = validateAndFormatPHMobile(document.getElementById("trkContact").value.trim());
+      var errorEl = document.getElementById("pgSosError");
+      var phoneCheck = validateAndFormatPHMobile(document.getElementById("pgContact").value.trim());
       if (!phoneCheck.valid) {
         errorEl.textContent = phoneCheck.message;
-        document.getElementById("trkContact").focus();
+        document.getElementById("pgContact").focus();
         syncCardHeight();
         return;
       }
       errorEl.textContent = "";
 
       var selectedNeeds = [];
-      var boxes = document.querySelectorAll('input[name="trkNeeds"]:checked');
+      var boxes = document.querySelectorAll('input[name="pgNeeds"]:checked');
       for (var i = 0; i < boxes.length; i++) selectedNeeds.push(boxes[i].value);
 
-      var latVal = Number(document.getElementById("trkLat").value) || 14.6972;
-      var lngVal = Number(document.getElementById("trkLng").value) || 120.9735;
-      var manualLandmark = document.getElementById("trkLandmark").value.trim() || ("Pinned via Device GPS (" + latVal + ", " + lngVal + ")");
+      var latVal = Number(document.getElementById("pgLat").value) || 14.6972;
+      var lngVal = Number(document.getElementById("pgLng").value) || 120.9735;
+      var manualLandmark = document.getElementById("pgLandmark").value.trim() || ("Pinned via Device GPS (" + latVal + ", " + lngVal + ")");
 
-      var newTicket = JuanMapStore.addSosTicket({
-        residentName: document.getElementById("trkName").value.trim(),
+      JuanMapStore.addSosTicket({
+        residentName: document.getElementById("pgName").value.trim(),
         contact: phoneCheck.formatted,
-        trappedCount: Number(document.getElementById("trkCount").value),
-        distressLevel: document.getElementById("trkDistress").value,
+        trappedCount: Number(document.getElementById("pgCount").value),
+        distressLevel: document.getElementById("pgDistress").value,
         landmark: manualLandmark,
         specialNeeds: selectedNeeds,
         lat: latVal,
@@ -326,13 +298,12 @@
         elevation: 1.4
       });
 
-      queryInput.value = newTicket.id;
-      runTicketSearch();
-      backToTrackerFront();
+      document.getElementById("pageSosForm").reset();
+      backToReportsFront();
     };
 
     window.addEventListener("storage", function (e) {
-      if (e.key === "juanmap_sos_tickets" && queryInput.value.trim()) runTicketSearch();
+      if (e.key === "juanmap_sos_tickets") renderMyReportsList();
     });
   </script>
 </body>
