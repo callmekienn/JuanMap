@@ -1,4 +1,4 @@
-﻿/* assets/js/resident-layout.js */
+/* assets/js/resident-layout.js */
 var JuanMapLayout = (function () {
   function init(options) {
     var opts = options || {};
@@ -69,27 +69,39 @@ var JuanMapLayout = (function () {
 
     var bgMapEl = document.getElementById("bgMap");
     if (bgMapEl && typeof L !== "undefined") {
-      var bgMap = L.map("bgMap", {
-        zoomControl: false,
-        attributionControl: false,
-        dragging: false,
-        scrollWheelZoom: false
-      }).setView([14.6972, 120.9735], 15);
+      var bgMap;
+      if (typeof JuanMapGIS !== "undefined") {
+        bgMap = JuanMapGIS.createDalandananMap("bgMap", {
+          zoomControl: false,
+          attributionControl: false,
+          interactive: false,
+          showBoundaryBadge: false,
+          maskOpacity: 0.35
+        }).map;
+      } else {
+        bgMap = L.map("bgMap", {
+          zoomControl: false,
+          attributionControl: false,
+          dragging: false,
+          scrollWheelZoom: false
+        }).setView([14.7049, 120.9612], 15);
 
-      var osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19
-      }).addTo(bgMap);
-
-      osmLayer.on("tileerror", function () {
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        var osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19
         }).addTo(bgMap);
-      });
+
+        osmLayer.on("tileerror", function () {
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+            maxZoom: 19
+          }).addTo(bgMap);
+        });
+      }
 
       window.addEventListener("load", function () { bgMap.invalidateSize(); });
       window.addEventListener("resize", function () {
         bgMap.invalidateSize();
-        bgMap.setView([14.6972, 120.9735], 15);
+        if (typeof JuanMapGIS !== "undefined") JuanMapGIS.fitDalandanan(bgMap, [18, 18]);
+        else bgMap.setView([14.7049, 120.9612], 15);
       });
 
       return bgMap;

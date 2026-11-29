@@ -1,4 +1,4 @@
-﻿/* assets/js/store.js - Smart Deduplication & Weighted Multi-Criteria Triage Engine */
+/* assets/js/store.js - Smart Deduplication & Weighted Multi-Criteria Triage Engine */
 var JuanMapStore = (function () {
   var USERS_KEY = "juanmap_users";
   var TICKETS_KEY = "juanmap_sos_tickets";
@@ -36,10 +36,10 @@ var JuanMapStore = (function () {
 
   function getElevationTier(elev) {
     var val = Number(elev);
-    if (isNaN(val)) val = 1.2;
-    if (val < 1.5) return { tier: "Critical Low-Lying", zoneLabel: "Zone 1 (Critical)", asl: val.toFixed(1) + "m", cls: "tier-1" };
-    if (val < 2.5) return { tier: "High Vulnerability", zoneLabel: "Zone 2 (High)", asl: val.toFixed(1) + "m", cls: "tier-2" };
-    if (val < 4.0) return { tier: "Moderate", zoneLabel: "Zone 3 (Moderate)", asl: val.toFixed(1) + "m", cls: "tier-3" };
+    if (isNaN(val)) val = 2.8;
+    if (val < 3.0) return { tier: "Critical Low-Lying", zoneLabel: "Zone 1 (Critical)", asl: val.toFixed(1) + "m", cls: "tier-1" };
+    if (val < 4.2) return { tier: "High Vulnerability", zoneLabel: "Zone 2 (High)", asl: val.toFixed(1) + "m", cls: "tier-2" };
+    if (val < 6.0) return { tier: "Moderate", zoneLabel: "Zone 3 (Moderate)", asl: val.toFixed(1) + "m", cls: "tier-3" };
     return { tier: "Elevated", zoneLabel: "Zone 4 (Elevated)", asl: val.toFixed(1) + "m", cls: "tier-4" };
   }
 
@@ -54,13 +54,13 @@ var JuanMapStore = (function () {
     }
 
     var val = Number(elev);
-    if (isNaN(val)) val = 1.2;
+    if (isNaN(val)) val = 2.8;
 
-    // 1. Elevation DEM Weight (Max 40 pts)
+    // 1. Elevation DEM Weight (Max 40 pts, calibrated to Brgy. Dalandanan 10m DEM)
     var elevPts = 5;
-    if (val < 1.5) elevPts = 40;
-    else if (val < 2.5) elevPts = 30;
-    else if (val < 4.0) elevPts = 15;
+    if (val < 3.0) elevPts = 40;
+    else if (val < 4.2) elevPts = 30;
+    else if (val < 6.0) elevPts = 15;
 
     // 2. Distress Severity Weight (Max 35 pts)
     var d = (distressLevel || "").toLowerCase();
@@ -114,6 +114,29 @@ var JuanMapStore = (function () {
       if (!localStorage.getItem(TICKETS_KEY)) {
         var defaultTickets = (typeof JuanMapDefaultData !== "undefined" && JuanMapDefaultData.sosTickets) ? JuanMapDefaultData.sosTickets : [];
         localStorage.setItem(TICKETS_KEY, JSON.stringify(defaultTickets));
+      } else {
+        // Migrate legacy seeded coordinates that fell outside real Brgy. Dalandanan
+        try {
+          var existingTickets = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
+          var legacyMap = {
+            "SOS-2026-021": { oldLng: 120.9708, lat: 14.70165, lng: 120.95815, elevation: 2.8, landmark: "Felo II St. / Tullahan Creekside" },
+            "SOS-2026-022": { oldLng: 120.9725, lat: 14.71000, lng: 120.95383, elevation: 3.8, landmark: "E. Esteban North St." },
+            "SOS-2026-023": { oldLng: 120.9750, lat: 14.70418, lng: 120.96366, elevation: 6.3, landmark: "Sumilang Subd. / Brgy. Hall" }
+          };
+          var migrated = false;
+          for (var ti = 0; ti < existingTickets.length; ti++) {
+            var tk = existingTickets[ti];
+            var fix = tk && legacyMap[tk.id];
+            if (fix && (Math.abs(Number(tk.lng) - fix.oldLng) < 0.001 || (tk.id === "SOS-2026-021" && Number(tk.elevation) < 1.5))) {
+              tk.lat = fix.lat;
+              tk.lng = fix.lng;
+              tk.elevation = fix.elevation;
+              tk.landmark = fix.landmark;
+              migrated = true;
+            }
+          }
+          if (migrated) localStorage.setItem(TICKETS_KEY, JSON.stringify(existingTickets));
+        } catch (err) {}
       }
 
       if (!localStorage.getItem(BROADCASTS_KEY)) {
@@ -122,7 +145,7 @@ var JuanMapStore = (function () {
             id: "SMS-01",
             zone: "All Dalandanan",
             severity: "Forced Evacuation",
-            message: "JUANMAP BDRRM ALERT: Critical water level rising near Tullahan River & Felo 1-2. Evacuate immediately to Dalandanan Brgy. Hall or ValMaSci.",
+            message: "JUANMAP BDRRM ALERT: Critical water level rising near Felo 1-2 & Tullahan Creekside. Evacuate immediately to Dalandanan Brgy. Hall or Dalandanan Elem. School.",
             timestamp: "11:30 AM"
           }
         ]));
@@ -183,8 +206,8 @@ var JuanMapStore = (function () {
     var list = getSosTickets();
     var cleanPhone = normalizePhone(payload.contact);
     var deviceIds = getSavedDeviceReportIds();
-    var inLat = Number(payload.lat) || 14.6972;
-    var inLng = Number(payload.lng) || 120.9735;
+    var inLat = Number(payload.lat) || 14.70424;
+    var inLng = Number(payload.lng) || 120.96122;
     var inElev = Number(payload.elevation) || 1.2;
     var inPax = Number(payload.trappedCount) || 1;
     var inNeeds = Array.isArray(payload.specialNeeds) ? payload.specialNeeds : [];

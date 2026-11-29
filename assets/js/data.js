@@ -1,4 +1,4 @@
-﻿/* assets/js/data.js - Seeded with Exact Prototype Zones, Streets & Ticket Format */
+/* assets/js/data.js - Seeded with Exact Prototype Zones, Streets & Ticket Format */
 var JuanMapDefaultData = {
   users: [
     {
@@ -16,7 +16,7 @@ var JuanMapDefaultData = {
       name: "Juan Dela Cruz",
       contact: "09178894321",
       email: "juan@email.com",
-      address: "Tullahan Riverbank, Brgy. Dalandanan",
+      address: "Felo II St., Brgy. Dalandanan",
       password: "password123"
     },
     {
@@ -45,16 +45,16 @@ var JuanMapDefaultData = {
       contact: "09178894321",
       trappedCount: 8,
       distressLevel: "Critical",
-      landmark: "Tullahan Riverbank",
+      landmark: "Felo II St. / Tullahan Creekside",
       zone: "All Zone 1",
       specialNeeds: ["Senior Citizen"],
-      lat: 14.6986,
-      lng: 120.9708,
-      elevation: 0.9,
+      lat: 14.70165,
+      lng: 120.95815,
+      elevation: 2.8,
       status: "Reported",
       assignedTeam: "Boat Team Alpha",
       resolutionNote: "Dispatched to Boat Team Alpha — awaiting confirmation.",
-      adminNote: "Boat Team Alpha is en route to Tullahan Riverbank. Stay on upper floor.",
+      adminNote: "Boat Team Alpha is en route to Felo II St. Stay on upper floor.",
       timestamp: "11:45 AM"
     },
     {
@@ -63,12 +63,12 @@ var JuanMapDefaultData = {
       contact: "09184459920",
       trappedCount: 5,
       distressLevel: "Need Relief",
-      landmark: "E. Esteban St.",
+      landmark: "E. Esteban North St.",
       zone: "All Zone 2",
       specialNeeds: ["Infant / Child"],
-      lat: 14.6968,
-      lng: 120.9725,
-      elevation: 1.8,
+      lat: 14.71000,
+      lng: 120.95383,
+      elevation: 3.8,
       status: "Processing",
       assignedTeam: "Truck Team Bravo",
       resolutionNote: "Confirmed & en route: Truck Team Bravo",
@@ -81,12 +81,12 @@ var JuanMapDefaultData = {
       contact: "09193321104",
       trappedCount: 2,
       distressLevel: "Safe",
-      landmark: "Dal. Event Space",
-      zone: "All Zone 3",
+      landmark: "Sumilang Subd. / Brgy. Hall",
+      zone: "All Zone 4",
       specialNeeds: [],
-      lat: 14.6976,
-      lng: 120.9750,
-      elevation: 3.1,
+      lat: 14.70418,
+      lng: 120.96366,
+      elevation: 6.3,
       status: "Resolved",
       assignedTeam: "Boat Team Alpha",
       resolutionNote: "Safely evacuated to Dalandanan Brgy. Hall.",

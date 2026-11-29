@@ -37,8 +37,8 @@ window.onload = function () {
         },
         function () {
           // Use default Brgy. Dalandanan coordinates if GPS is blocked
-          document.getElementById("lat").value = "14.6972";
-          document.getElementById("lng").value = "120.9735";
+          document.getElementById("lat").value = "14.7042";
+          document.getElementById("lng").value = "120.9612";
           gpsMessage.textContent = "GPS unavailable. Using default Brgy. Dalandanan coordinates.";
         }
       );

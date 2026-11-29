@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -253,9 +253,9 @@
           </div>
           <div class="legend-row"><span class="legend-swatch" style="background:#ef4444;"></span><strong>Critical SOS Pin:</strong> Trapped / rising floodwater</div>
           <div class="legend-row"><span class="legend-swatch" style="background:#f97316;"></span><strong>Need Relief Pin:</strong> Stranded / medical &amp; food aid</div>
-          <div class="legend-row"><span class="legend-swatch" style="background:#22c55e;"></span><strong>Safe Staging:</strong> Brgy. Hall &amp; ValMaSci</div>
+          <div class="legend-row"><span class="legend-swatch" style="background:#22c55e;"></span><strong>Safe Staging:</strong> Brgy. Hall &amp; Elem. School</div>
           <div style="margin-top:8px; padding-top:8px; border-top:1px solid #e5e7eb; font-size:11px; color:#4b5563;">
-            <strong>Auto-Triage Order:</strong> Ranked automatically by DEM elevation, distress level, and PWD/Senior/Infant flags.
+            <strong>10m NOAH-Style DEM:</strong> Hover or tap anywhere in Brgy. Dalandanan to inspect elevation (m ASL) &amp; flood risk.
           </div>
         </div>
 
@@ -430,22 +430,22 @@
 
       <div class="kpi-grid">
         <div class="kpi-card kpi-tier-1">
-          <small>Tier 1 - Critical (&lt;1.5m ASL)</small>
+          <small>Tier 1 - Critical (&lt;3.0m ASL)</small>
           <div class="kpi-num" id="kpiTier1">0</div>
           <span>ACTIVE SOS</span>
         </div>
         <div class="kpi-card kpi-tier-2">
-          <small>Tier 2 - High (1.5m - 2.5m)</small>
+          <small>Tier 2 - High (3.0m - 4.1m)</small>
           <div class="kpi-num" id="kpiTier2">0</div>
           <span>ACTIVE SOS</span>
         </div>
         <div class="kpi-card kpi-tier-3">
-          <small>Tier 3 - Moderate (2.5m - 4.0m)</small>
+          <small>Tier 3 - Moderate (4.2m - 5.9m)</small>
           <div class="kpi-num" id="kpiTier3">0</div>
           <span>ACTIVE SOS</span>
         </div>
         <div class="kpi-card kpi-tier-4">
-          <small>Tier 4 - Elevated (&gt;4.0m ASL)</small>
+          <small>Tier 4 - Elevated (6.0m+ ASL)</small>
           <div class="kpi-num" id="kpiTier4">0</div>
           <span>ACTIVE SOS</span>
         </div>
@@ -461,7 +461,7 @@
         </div>
 
         <div class="blue-outline-card">
-          <div class="dem-table-title">ELEVATION TIERS &amp; COVERED STREETS</div>
+          <div class="dem-table-title" id="demTableHeaderTitle">10M RESOLUTION DEM TIERS &amp; COVERED STREETS</div>
           <div style="overflow-x:auto;">
             <table>
               <thead>
@@ -523,7 +523,7 @@
           </div>
 
           <div class="step-label"><span class="step-circle">3</span> Message</div>
-          <textarea class="broadcast-textarea" id="broadcastMsgInput">JUANMAP BDRRM ALERT: Critical water level rising near Tullahan River &amp; Felo 1-2. Evacuate immediately to Dalandanan Brgy. Hall or ValMaSci.</textarea>
+          <textarea class="broadcast-textarea" id="broadcastMsgInput">JUANMAP BDRRM ALERT: Critical water level rising near Felo 1-2 &amp; Tullahan Creekside. Evacuate immediately to Dalandanan Brgy. Hall or Dalandanan Elem. School.</textarea>
 
           <button type="button" class="btn-send-broadcast" id="btnSendBroadcast">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -534,7 +534,7 @@
         <div style="display:flex; flex-direction:column; gap:16px;">
           <div class="card-box">
             <h3>Pre-Configured SMS Templates</h3>
-            <div class="template-item" data-zone="All Zone 1" data-sev="Forced Evacuation" data-msg="JUANMAP BDRRM ALERT: Critical water level rising near Tullahan River & Felo 1-2. Evacuate immediately to Dalandanan Brgy. Hall or ValMaSci.">
+            <div class="template-item" data-zone="All Zone 1" data-sev="Forced Evacuation" data-msg="JUANMAP BDRRM ALERT: Critical water level rising near Felo 1-2 & Tullahan Creekside. Evacuate immediately to Dalandanan Brgy. Hall or Dalandanan Elem. School.">
               <strong>Mandatory Creekside Evacuation</strong>
               <small>Forced Evacuation &bull; All Zone 1</small>
             </div>
@@ -560,6 +560,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../assets/js/data.js"></script>
   <script src="../assets/js/store.js"></script>
+  <script src="../assets/js/dem-grid.js"></script>
+  <script src="../assets/js/map.js"></script>
   <script>
     var currentUser = JuanMapStore.getCurrentUser();
     if (currentUser && currentUser.name) {
@@ -614,49 +616,53 @@
       for (var k = 0; k < viewSections.length; k++) {
         viewSections[k].classList.toggle("active", viewSections[k].id === targetId);
       }
-      setTimeout(function () { liveMap.invalidateSize(); demMap.invalidateSize(); }, 80);
+      setTimeout(function () {
+        liveMap.invalidateSize();
+        demMap.invalidateSize();
+        if (targetId === "viewLiveMap") liveGis.fit();
+        if (targetId === "viewDemSettings") demGis.fit();
+      }, 80);
     }
 
     for (var i = 0; i < navBtns.length; i++) {
       navBtns[i].onclick = function () { switchAdminView(this.getAttribute("data-view")); };
     }
 
-    var demZones = [
-      { id: "DEM-01", tierLabel: "Zone 1 (Critical)", elev: "0.3m - 1.49m", priority: "Rank 1 (Immediate)", covered: "Tullahan Riverbank, Felo 1-2", tierKey: "tier-1", color: "#ef4444", coords: [[14.6960, 120.9718], [14.6965, 120.9758], [14.6942, 120.9756], [14.6944, 120.9716]] },
-      { id: "DEM-02", tierLabel: "Zone 2 (High)", elev: "1.5m - 2.49m", priority: "Rank 2 (Urgent)", covered: "C. Santiago St., San Simon, E. Esteban St.", tierKey: "tier-2", color: "#f97316", coords: [[14.6982, 120.9715], [14.6985, 120.9760], [14.6960, 120.9758], [14.6960, 120.9718]] },
-      { id: "DEM-03", tierLabel: "Zone 3 (Moderate)", elev: "2.5m - 3.99m", priority: "Rank 3 (Standard)", covered: "Fortune Village 5 & 6, Feliville, G. Lazaro", tierKey: "tier-3", color: "#2563eb", coords: [[14.7002, 120.9710], [14.7004, 120.9762], [14.6982, 120.9760], [14.6982, 120.9715]] },
-      { id: "DEM-04", tierLabel: "Zone 4 (Elevated)", elev: "4.0m+", priority: "Safe Staging", covered: "McArthur Highway, Brgy. Hall, ValMaSci", tierKey: "tier-4", color: "#35d445", coords: [[14.7032, 120.9695], [14.7035, 120.9762], [14.7002, 120.9762], [14.7002, 120.9695]] }
-    ];
+    var demZones = JuanMapGIS.cloneDemZones();
 
-    var liveMap = L.map("adminLiveMap", { zoomControl: false }).setView([14.6978, 120.9742], 15);
-  var brgyDalandananBoundaryCoords = [
-    [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
-    [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
-    [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
-    [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
-  ];
-  L.polygon(brgyDalandananBoundaryCoords, {
-    color: "#12497C", weight: 3, dashArray: "8, 6", fillColor: "#12497C", fillOpacity: 0.04, interactive: false
-  }).addTo(liveMap);
-  L.marker([14.7049, 120.9728], {
-    interactive: false,
-    icon: L.divIcon({
-      className: "",
-      html: "<div style='background:#12497C;color:#ffffff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.2);transform:translate(-50%,-50%);'>BRGY. DALANDANAN BOUNDARY</div>"
-    })
-  }).addTo(liveMap);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(liveMap);
+    var liveGis = JuanMapGIS.createDalandananMap("adminLiveMap", {
+      zoomControl: false,
+      fitPadding: [20, 20]
+    });
+    var liveMap = liveGis.map;
 
     var liveZonesOverlayGroup = L.layerGroup().addTo(liveMap);
+    if (typeof JuanMapDEM !== "undefined") {
+      JuanMapDEM.createLeafletOverlay({ opacity: 0.62 }).addTo(liveZonesOverlayGroup);
+    }
     var liveZonePolygons = {};
     for (var lz = 0; lz < demZones.length; lz++) {
       var ldz = demZones[lz];
       liveZonePolygons[ldz.id] = L.polygon(ldz.coords, {
         color: ldz.color,
         fillColor: ldz.color,
-        fillOpacity: 0.24,
-        weight: 1.5
+        fillOpacity: 0.04,
+        weight: 1,
+        opacity: 0.45,
+        interactive: false
       }).bindPopup("<strong>" + ldz.tierLabel + "</strong><br>Elevation: " + ldz.elev + "<br>Under this zone: " + ldz.covered).addTo(liveZonesOverlayGroup);
+    }
+    JuanMapGIS.attachDemInspector(liveMap);
+
+    for (var ec = 0; ec < JuanMapGIS.EVACUATION_CENTERS.length; ec++) {
+      var center = JuanMapGIS.EVACUATION_CENTERS[ec];
+      L.circleMarker([center.lat, center.lng], {
+        radius: 9,
+        color: "#ffffff",
+        weight: 2.5,
+        fillColor: "#22c55e",
+        fillOpacity: 0.95
+      }).bindPopup("<strong>SAFE STAGING CENTER:</strong><br>" + center.name + "<br><small>" + center.address + "</small>").addTo(liveMap);
     }
 
     var liveSosPinsLayer = L.layerGroup().addTo(liveMap);
@@ -678,7 +684,7 @@
       }
     }
 
-    document.getElementById("btnRecenterDalandanan").onclick = function () { liveMap.setView([14.6978, 120.9742], 15); };
+    document.getElementById("btnRecenterDalandanan").onclick = function () { liveGis.fit(); };
     document.getElementById("btnZoomIn").onclick = function () { liveMap.zoomIn(); };
     document.getElementById("btnZoomOut").onclick = function () { liveMap.zoomOut(); };
 
@@ -755,28 +761,26 @@
       alert("Dispatched " + teamName + " to " + ticketId + "!");
     };
 
-    var demMap = L.map("elevationDemMap", { zoomControl: false }).setView([14.6978, 120.9735], 15);
-  L.polygon([
-    [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
-    [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
-    [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
-    [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
-  ], {
-    color: "#12497C", weight: 3, dashArray: "8, 6", fillColor: "#12497C", fillOpacity: 0.04, interactive: false
-  }).addTo(demMap);
-  L.marker([14.7049, 120.9728], {
-    interactive: false,
-    icon: L.divIcon({
-      className: "",
-      html: "<div style='background:#12497C;color:#ffffff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.2);transform:translate(-50%,-50%);'>BRGY. DALANDANAN BOUNDARY</div>"
-    })
-  }).addTo(demMap);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(demMap);
+    var demGis = JuanMapGIS.createDalandananMap("elevationDemMap", {
+      zoomControl: false,
+      fitPadding: [16, 16]
+    });
+    var demMap = demGis.map;
+
+    if (typeof JuanMapDEM !== "undefined") {
+      JuanMapDEM.createLeafletOverlay({ opacity: 0.72 }).addTo(demMap);
+      var demStats = JuanMapDEM.getCoverageStats();
+      var titleEl = document.getElementById("demTableHeaderTitle");
+      if (titleEl) {
+        titleEl.textContent = "10M DEM FLOOD RISK (" + demStats.totalHectares + " HA • " + demStats.totalCells.toLocaleString() + " CELLS)";
+      }
+    }
+    JuanMapGIS.attachDemInspector(demMap);
 
     var demPolygons = {};
     for (var d = 0; d < demZones.length; d++) {
       var dz = demZones[d];
-      demPolygons[dz.id] = L.polygon(dz.coords, { color: dz.color, fillColor: dz.color, fillOpacity: 0.42, weight: 1.5 })
+      demPolygons[dz.id] = L.polygon(dz.coords, { color: dz.color, fillColor: dz.color, fillOpacity: 0.05, weight: 1, opacity: 0.45, interactive: false })
         .bindPopup("<strong>" + dz.tierLabel + "</strong><br>Elevation: " + dz.elev + "<br>Areas: " + dz.covered).addTo(demMap);
     }
 
@@ -849,8 +853,8 @@
 
       var t1 = 0, t2 = 0, t3 = 0, t4 = 0;
       for (var k = 0; k < activeTickets.length; k++) {
-        var el = Number(activeTickets[k].elevation) || 1.2;
-        if (el < 1.5) t1++; else if (el < 2.5) t2++; else if (el < 4.0) t3++; else t4++;
+        var el = Number(activeTickets[k].elevation) || 2.8;
+        if (el < 3.0) t1++; else if (el < 4.2) t2++; else if (el < 6.0) t3++; else t4++;
       }
       document.getElementById("kpiTier1").textContent = t1;
       document.getElementById("kpiTier2").textContent = t2;
@@ -875,10 +879,13 @@
           "  <div class='layer-zone-streets'>Under zone: " + dz.covered + "</div>" +
           "</div>";
 
+        var cov = (typeof JuanMapDEM !== "undefined") ? JuanMapDEM.getCoverageStats().tiers[dz.tierKey] : null;
+        var covSub = cov ? "<div style='font-size:10.5px;color:#6b7280;'>" + cov.hectares + " ha (" + cov.pct + ")</div>" : "";
+
         demHtml +=
           "<tr>" +
           "  <td><strong>" + dz.tierLabel + "</strong></td>" +
-          "  <td>" + dz.elev + "</td>" +
+          "  <td>" + dz.elev + covSub + "</td>" +
           "  <td>" + dz.priority + "</td>" +
           "  <td>" + dz.covered + "</td>" +
           "  <td><strong>" + cnt + " Active</strong></td>" +
@@ -915,7 +922,7 @@
         var dLower = tk.distressLevel.toLowerCase();
         var pinColor = dLower === "critical" ? "#ef4444" : (dLower.indexOf("relief") !== -1 ? "#f97316" : "#22c55e");
         var marker = L.circleMarker([tk.lat, tk.lng], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: pinColor, fillOpacity: 0.95 })
-          .bindPopup("<strong>" + tk.id + " &bull; " + tk.residentName + "</strong><br>" + tk.priorityRank + " (" + tk.triageScore + " pts)<br>" + tk.landmark + "<br>Team: " + (tk.assignedTeam || "Unassigned"))
+          .bindPopup("<strong>" + tk.id + " &bull; " + tk.residentName + "</strong><br>" + tk.priorityRank + " (" + tk.triageScore + " pts &bull; " + Number(tk.elevation || 2.8).toFixed(1) + "m ASL)<br>" + tk.landmark + "<br>Team: " + (tk.assignedTeam || "Unassigned"))
           .addTo(liveSosPinsLayer);
         liveMarkersById[tk.id] = marker;
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -111,7 +111,7 @@
           </div>
           <div class="jm-form-group">
             <label>Home Address / Landmark in Brgy. Dalandanan</label>
-            <input type="text" class="jm-input" id="regAddress" placeholder="Tullahan Riverbank, Brgy. Dalandanan" required>
+            <input type="text" class="jm-input" id="regAddress" placeholder="Felo II St., Brgy. Dalandanan" required>
           </div>
           <div class="jm-form-group">
             <label>Create Password</label>
@@ -160,40 +160,24 @@
     };
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/js/map.js"></script>
   <script>
     (function () {
-      if (typeof L === "undefined" || !document.getElementById("loginMapBackdrop")) return;
-      var bgMap = L.map("loginMapBackdrop", {
+      if (typeof L === "undefined" || typeof JuanMapGIS === "undefined" || !document.getElementById("loginMapBackdrop")) return;
+      var gis = JuanMapGIS.createDalandananMap("loginMapBackdrop", {
         zoomControl: false,
         attributionControl: false,
-        dragging: false,
-        scrollWheelZoom: false,
-        doubleClickZoom: false,
-        boxZoom: false,
-        keyboard: false
-      }).setView([14.6978, 120.9742], 15);
+        interactive: false,
+        showBoundaryBadge: false,
+        boundaryWeight: 2.5,
+        boundaryFillOpacity: 0.06,
+        maskOpacity: 0.32
+      });
+      var bgMap = gis.map;
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(bgMap);
-
-      var dalandananCoords = [
-        [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
-        [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
-        [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
-        [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
-      ];
-
-      L.polygon(dalandananCoords, {
-        color: "#12497C",
-        weight: 2.5,
-        dashArray: "8, 6",
-        fillColor: "#12497C",
-        fillOpacity: 0.06,
-        interactive: false
-      }).addTo(bgMap);
-
-      L.circle([14.6965, 120.9722], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 170, interactive: false }).addTo(bgMap);
-      L.circle([14.6986, 120.9708], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 185, interactive: false }).addTo(bgMap);
-      L.circle([14.6975, 120.9752], { color: "#f97316", fillColor: "#f97316", fillOpacity: 0.16, weight: 1, radius: 150, interactive: false }).addTo(bgMap);
+      L.circle([14.70156, 120.95794], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 170, interactive: false }).addTo(bgMap);
+      L.circle([14.69941, 120.96508], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 185, interactive: false }).addTo(bgMap);
+      L.circle([14.71000, 120.95383], { color: "#f97316", fillColor: "#f97316", fillOpacity: 0.16, weight: 1, radius: 150, interactive: false }).addTo(bgMap);
     })();
   </script>
 </body>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -491,17 +491,17 @@
               <strong>Dalandanan Barangay Hall</strong>
               <span>MacArthur Highway &bull; High &amp; Safe Staging Area</span>
             </div>
-            <button type="button" class="btn-focus-dropoff" onclick="focusDropOff(14.7016, 120.9726, 'Dalandanan Barangay Hall')">
+            <button type="button" class="btn-focus-dropoff" onclick="focusDropOff(14.70424, 120.96122, 'Dalandanan Barangay Hall')">
               Show on Map
             </button>
           </div>
 
           <div class="dropoff-item" style="margin-bottom:0;">
             <div>
-              <strong>Valenzuela City School of Math &amp; Science</strong>
-              <span>A. Pablo St. &bull; High &amp; Safe Evacuation Center</span>
+              <strong>Dalandanan National High School</strong>
+              <span>25 G. Lazaro St. &bull; Designated Evacuation Center</span>
             </div>
-            <button type="button" class="btn-focus-dropoff" onclick="focusDropOff(14.7024, 120.9745, 'ValMaSci Evacuation Center')">
+            <button type="button" class="btn-focus-dropoff" onclick="focusDropOff(14.70892, 120.95704, 'Dalandanan National High School')">
               Show on Map
             </button>
           </div>
@@ -513,6 +513,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../assets/js/data.js"></script>
   <script src="../assets/js/store.js"></script>
+  <script src="../assets/js/map.js"></script>
   <script>
     var currentUser = (typeof JuanMapStore !== "undefined" && JuanMapStore.getCurrentUser) ? JuanMapStore.getCurrentUser() : null;
     var activeUnitName = (currentUser && currentUser.team) ? currentUser.team : "Boat Team Alpha";
@@ -524,46 +525,37 @@
       if (typeof JuanMapStore !== "undefined" && JuanMapStore.logout) JuanMapStore.logout();
     };
 
-    // Map Setup
-    var fieldMap = L.map("responderFieldMap").setView([14.6978, 120.9742], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(fieldMap);
+    // Map Setup (Strictly Scoped to Brgy. Dalandanan)
+    var fieldGis = JuanMapGIS.createDalandananMap("responderFieldMap", {
+      boundaryWeight: 2.5,
+      fitPadding: [24, 24]
+    });
+    var fieldMap = fieldGis.map;
 
-    var dalandananCoords = [
-      [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
-      [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
-      [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
-      [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
-    ];
+    for (var dz = 0; dz < JuanMapGIS.DEM_ZONES.length; dz++) {
+      var zItem = JuanMapGIS.DEM_ZONES[dz];
+      if (zItem.id === "DEM-01" || zItem.id === "DEM-02") {
+        L.polygon(zItem.coords, {
+          color: zItem.color,
+          fillColor: zItem.color,
+          fillOpacity: zItem.id === "DEM-01" ? 0.16 : 0.14,
+          weight: 1,
+          interactive: false
+        }).addTo(fieldMap);
+      }
+    }
 
-    var brgyBoundary = L.polygon(dalandananCoords, {
-      color: "#12497C", weight: 2.5, dashArray: "7, 5", fillColor: "#12497C", fillOpacity: 0.04, interactive: false
-    }).addTo(fieldMap);
-
-    L.marker([14.7048, 120.9728], {
-      interactive: false,
-      icon: L.divIcon({
-        className: "",
-        html: "<div style='background:#12497C;color:#ffffff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1.5px solid #ffffff;transform:translate(-50%,-50%);'>BRGY. DALANDANAN BOUNDARY</div>"
-      })
-    }).addTo(fieldMap);
-
-    L.polygon([[14.6960, 120.9718], [14.6965, 120.9758], [14.6942, 120.9756], [14.6944, 120.9716]], {
-      color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.16, weight: 1, interactive: false
-    }).addTo(fieldMap);
-    L.polygon([[14.6982, 120.9715], [14.6985, 120.9760], [14.6960, 120.9758], [14.6960, 120.9718]], {
-      color: "#f97316", fillColor: "#f97316", fillOpacity: 0.14, weight: 1, interactive: false
-    }).addTo(fieldMap);
-
-    L.circleMarker([14.7016, 120.9726], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: "#16a34a", fillOpacity: 0.95 })
-      .bindPopup("<strong>SAFE DROP-OFF CENTER:</strong><br>Dalandanan Barangay Hall").addTo(fieldMap);
-    L.circleMarker([14.7024, 120.9745], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: "#16a34a", fillOpacity: 0.95 })
-      .bindPopup("<strong>SAFE DROP-OFF CENTER:</strong><br>ValMaSci Campus").addTo(fieldMap);
+    for (var ec = 0; ec < JuanMapGIS.EVACUATION_CENTERS.length; ec++) {
+      var center = JuanMapGIS.EVACUATION_CENTERS[ec];
+      L.circleMarker([center.lat, center.lng], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: "#16a34a", fillOpacity: 0.95 })
+        .bindPopup("<strong>SAFE DROP-OFF CENTER:</strong><br>" + center.name + "<br><small>" + center.address + "</small>").addTo(fieldMap);
+    }
 
     var sosPinsGroup = L.layerGroup().addTo(fieldMap);
     var markersById = {};
 
     document.getElementById("btnFitDalandanan").onclick = function () {
-      fieldMap.fitBounds(brgyBoundary.getBounds(), { padding: [24, 24] });
+      fieldGis.fit();
     };
 
     function focusDropOff(lat, lng, title) {
