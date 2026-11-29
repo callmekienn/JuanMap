@@ -1,9 +1,10 @@
-﻿/* assets/js/store.js */
+﻿/* assets/js/store.js - Smart Deduplication & Weighted Multi-Criteria Triage Engine */
 var JuanMapStore = (function () {
   var USERS_KEY = "juanmap_users";
   var TICKETS_KEY = "juanmap_sos_tickets";
   var MY_REPORTS_KEY = "juanmap_my_report_ids";
   var SESSION_KEY = "juanmap_current_user";
+  var BROADCASTS_KEY = "juanmap_broadcasts";
 
   function normalizePhone(raw) {
     var cleaned = (raw || "").replace(/[\s\-()]/g, "");
@@ -21,19 +22,110 @@ var JuanMapStore = (function () {
     return "Reported";
   }
 
+  function getDistanceMeters(lat1, lng1, lat2, lng2) {
+    var R = 6371000;
+    var toRad = function (deg) { return deg * Math.PI / 180; };
+    var dLat = toRad(Number(lat2) - Number(lat1));
+    var dLng = toRad(Number(lng2) - Number(lng1));
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(Number(lat1))) * Math.cos(toRad(Number(lat2))) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  function getElevationTier(elev) {
+    var val = Number(elev);
+    if (isNaN(val)) val = 1.2;
+    if (val < 1.5) return { tier: "Critical Low-Lying", zoneLabel: "Zone 1 (Critical)", asl: val.toFixed(1) + "m", cls: "tier-1" };
+    if (val < 2.5) return { tier: "High Vulnerability", zoneLabel: "Zone 2 (High)", asl: val.toFixed(1) + "m", cls: "tier-2" };
+    if (val < 4.0) return { tier: "Moderate", zoneLabel: "Zone 3 (Moderate)", asl: val.toFixed(1) + "m", cls: "tier-3" };
+    return { tier: "Elevated", zoneLabel: "Zone 4 (Elevated)", asl: val.toFixed(1) + "m", cls: "tier-4" };
+  }
+
+  /* Weighted Multi-Criteria Triage Scoring (Elevation + Distress + Stackable Vulnerabilities) */
+  function computeTriageScore(elev, distressLevel, specialNeeds, isManualOverride) {
+    if (isManualOverride) {
+      return {
+        score: 100,
+        rankNum: 1,
+        label: "Rank 1 (Admin Override)"
+      };
+    }
+
+    var val = Number(elev);
+    if (isNaN(val)) val = 1.2;
+
+    // 1. Elevation DEM Weight (Max 40 pts)
+    var elevPts = 5;
+    if (val < 1.5) elevPts = 40;
+    else if (val < 2.5) elevPts = 30;
+    else if (val < 4.0) elevPts = 15;
+
+    // 2. Distress Severity Weight (Max 35 pts)
+    var d = (distressLevel || "").toLowerCase();
+    var distressPts = 0;
+    if (d === "critical") distressPts = 35;
+    else if (d.indexOf("relief") !== -1) distressPts = 20;
+
+    // 3. Stackable Vulnerability Flags (Max 30 pts)
+    var vulnPts = 0;
+    if (Array.isArray(specialNeeds)) {
+      for (var i = 0; i < specialNeeds.length; i++) {
+        var flag = (specialNeeds[i] || "").toLowerCase();
+        if (flag.indexOf("pwd") !== -1 || flag.indexOf("medical") !== -1) vulnPts += 15;
+        else if (flag.indexOf("senior") !== -1) vulnPts += 12;
+        else if (flag.indexOf("infant") !== -1 || flag.indexOf("child") !== -1 || flag.indexOf("pregnant") !== -1) vulnPts += 10;
+      }
+    }
+    if (vulnPts > 30) vulnPts = 30;
+
+    var total = elevPts + distressPts + vulnPts;
+    if (total > 100) total = 100;
+
+    if (total >= 70) return { score: total, rankNum: 1, label: "Rank 1 (Immediate)" };
+    if (total >= 50) return { score: total, rankNum: 2, label: "Rank 2 (Urgent)" };
+    if (total >= 30) return { score: total, rankNum: 3, label: "Rank 3 (Standard)" };
+    return { score: total, rankNum: 4, label: "Rank 4 (Safe Staging)" };
+  }
+
   function initSeedData() {
     try {
+      var defaultUsers = (typeof JuanMapDefaultData !== "undefined" && JuanMapDefaultData.users) ? JuanMapDefaultData.users : [];
       if (!localStorage.getItem(USERS_KEY)) {
-        var defaultUsers = (typeof JuanMapDefaultData !== "undefined" && JuanMapDefaultData.users)
-          ? JuanMapDefaultData.users
-          : [];
         localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
+      } else {
+        var existingUsers = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+        var changed = false;
+        for (var i = 0; i < defaultUsers.length; i++) {
+          var defU = defaultUsers[i];
+          var found = existingUsers.some(function (u) {
+            return (u.email && defU.email && u.email.toLowerCase() === defU.email.toLowerCase()) ||
+                   (normalizePhone(u.contact) === normalizePhone(defU.contact));
+          });
+          if (!found) {
+            existingUsers.push(defU);
+            changed = true;
+          }
+        }
+        if (changed) localStorage.setItem(USERS_KEY, JSON.stringify(existingUsers));
       }
+
       if (!localStorage.getItem(TICKETS_KEY)) {
-        var defaultTickets = (typeof JuanMapDefaultData !== "undefined" && JuanMapDefaultData.sosTickets)
-          ? JuanMapDefaultData.sosTickets
-          : [];
+        var defaultTickets = (typeof JuanMapDefaultData !== "undefined" && JuanMapDefaultData.sosTickets) ? JuanMapDefaultData.sosTickets : [];
         localStorage.setItem(TICKETS_KEY, JSON.stringify(defaultTickets));
+      }
+
+      if (!localStorage.getItem(BROADCASTS_KEY)) {
+        localStorage.setItem(BROADCASTS_KEY, JSON.stringify([
+          {
+            id: "SMS-01",
+            zone: "All Dalandanan",
+            severity: "Forced Evacuation",
+            message: "JUANMAP BDRRM ALERT: Critical water level rising near Tullahan River & Felo 1-2. Evacuate immediately to Dalandanan Brgy. Hall or ValMaSci.",
+            timestamp: "11:30 AM"
+          }
+        ]));
       }
     } catch (e) {}
   }
@@ -41,11 +133,7 @@ var JuanMapStore = (function () {
   initSeedData();
 
   function getUsers() {
-    try {
-      return JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
-    } catch (e) {
-      return [];
-    }
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); } catch (e) { return []; }
   }
 
   function getSosTickets() {
@@ -53,11 +141,19 @@ var JuanMapStore = (function () {
       var list = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
       for (var i = 0; i < list.length; i++) {
         list[i].status = normalizeStatus(list[i].status);
+        list[i].pingCount = Number(list[i].pingCount) || 1;
+        var triage = computeTriageScore(
+          list[i].elevation,
+          list[i].distressLevel,
+          list[i].specialNeeds,
+          Boolean(list[i].manualOverride)
+        );
+        list[i].triageScore = triage.score;
+        list[i].priorityNum = triage.rankNum;
+        list[i].priorityRank = triage.label;
       }
       return list;
-    } catch (e) {
-      return [];
-    }
+    } catch (e) { return []; }
   }
 
   function saveSosTickets(list) {
@@ -65,11 +161,7 @@ var JuanMapStore = (function () {
   }
 
   function getSavedDeviceReportIds() {
-    try {
-      return JSON.parse(localStorage.getItem(MY_REPORTS_KEY) || "[]");
-    } catch (e) {
-      return [];
-    }
+    try { return JSON.parse(localStorage.getItem(MY_REPORTS_KEY) || "[]"); } catch (e) { return []; }
   }
 
   function rememberDeviceReportId(reportId) {
@@ -80,57 +172,183 @@ var JuanMapStore = (function () {
     }
   }
 
+  function distressWeight(d) {
+    var s = (d || "").toLowerCase();
+    if (s === "critical") return 3;
+    if (s.indexOf("relief") !== -1) return 2;
+    return 1;
+  }
+
   function addSosTicket(payload) {
     var list = getSosTickets();
-    var nextNum = 101 + list.length;
-    while (list.some(function (t) { return t.id === "SOS-" + nextNum; })) {
-      nextNum++;
+    var cleanPhone = normalizePhone(payload.contact);
+    var deviceIds = getSavedDeviceReportIds();
+    var inLat = Number(payload.lat) || 14.6972;
+    var inLng = Number(payload.lng) || 120.9735;
+    var inElev = Number(payload.elevation) || 1.2;
+    var inPax = Number(payload.trappedCount) || 1;
+    var inNeeds = Array.isArray(payload.specialNeeds) ? payload.specialNeeds : [];
+    var nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    var matchedIndex = -1;
+    var mergeReason = "";
+
+    for (var i = 0; i < list.length; i++) {
+      var existing = list[i];
+      if (existing.status !== "Reported" && existing.status !== "Processing") continue;
+
+      var samePhone = cleanPhone && normalizePhone(existing.contact) === cleanPhone;
+      var sameDevice = deviceIds.indexOf(existing.id) !== -1;
+      var distMeters = getDistanceMeters(existing.lat, existing.lng, inLat, inLng);
+      var withinHouseholdRadius = distMeters <= 30;
+
+      if (samePhone || sameDevice) {
+        matchedIndex = i;
+        mergeReason = "Active Ticket Lock (Same Mobile/Device)";
+        break;
+      }
+      if (withinHouseholdRadius) {
+        matchedIndex = i;
+        mergeReason = "30m Household Geospatial Merge (" + Math.round(distMeters) + "m apart)";
+        break;
+      }
     }
 
+    if (matchedIndex !== -1) {
+      var target = list[matchedIndex];
+      target.pingCount = (Number(target.pingCount) || 1) + 1;
+      target.lastPingAt = nowTime;
+      target.trappedCount = Math.max(Number(target.trappedCount) || 1, inPax);
+
+      if (distressWeight(payload.distressLevel) > distressWeight(target.distressLevel)) {
+        target.distressLevel = payload.distressLevel;
+      }
+
+      var mergedNeeds = Array.isArray(target.specialNeeds) ? target.specialNeeds.slice() : [];
+      for (var n = 0; n < inNeeds.length; n++) {
+        if (mergedNeeds.indexOf(inNeeds[n]) === -1) mergedNeeds.push(inNeeds[n]);
+      }
+      target.specialNeeds = mergedNeeds;
+
+      var updatedTriage = computeTriageScore(target.elevation, target.distressLevel, target.specialNeeds, Boolean(target.manualOverride));
+      target.triageScore = updatedTriage.score;
+      target.priorityNum = updatedTriage.rankNum;
+      target.priorityRank = updatedTriage.label;
+      target.resolutionNote = "Urgent Follow-Up Ping #" + target.pingCount + " at " + nowTime + " • Score: " + updatedTriage.score + " pts (" + mergeReason + ").";
+
+      saveSosTickets(list);
+      rememberDeviceReportId(target.id);
+      return {
+        ticket: target,
+        isDuplicateMerged: true,
+        mergeReason: mergeReason
+      };
+    }
+
+    var nextNum = 24 + list.length;
+    var genId = "SOS-2026-" + String(nextNum).padStart(3, "0");
+    while (list.some(function (t) { return t.id === genId; })) {
+      nextNum++;
+      genId = "SOS-2026-" + String(nextNum).padStart(3, "0");
+    }
+
+    var triage = computeTriageScore(inElev, payload.distressLevel || "Critical", inNeeds, false);
     var ticket = {
-      id: payload.id || ("SOS-" + nextNum),
+      id: payload.id || genId,
       residentName: payload.residentName || "Resident",
-      contact: normalizePhone(payload.contact),
-      trappedCount: Number(payload.trappedCount) || 1,
+      contact: cleanPhone,
+      trappedCount: inPax,
       distressLevel: payload.distressLevel || "Critical",
       landmark: payload.landmark || "Brgy. Dalandanan",
-      zone: payload.zone || "Brgy. Dalandanan",
-      specialNeeds: payload.specialNeeds || [],
-      lat: Number(payload.lat) || 14.6972,
-      lng: Number(payload.lng) || 120.9735,
-      elevation: payload.elevation || 1.4,
-      status: normalizeStatus(payload.status || "Reported"),
-      resolutionNote: payload.resolutionNote || "",
-      timestamp: payload.timestamp || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      zone: payload.zone || "All Zone 1",
+      specialNeeds: inNeeds,
+      lat: inLat,
+      lng: inLng,
+      elevation: inElev,
+      manualOverride: false,
+      triageScore: triage.score,
+      priorityNum: triage.rankNum,
+      priorityRank: triage.label,
+      pingCount: 1,
+      status: "Reported",
+      assignedTeam: "",
+      resolutionNote: "Auto-Approved via Weighted Triage (" + triage.score + " pts • " + triage.label + ").",
+      adminNote: "",
+      timestamp: payload.timestamp || nowTime
     };
 
     list.unshift(ticket);
     saveSosTickets(list);
     rememberDeviceReportId(ticket.id);
-    return ticket;
+    return {
+      ticket: ticket,
+      isDuplicateMerged: false,
+      mergeReason: "Auto-Approved & Weighted Triage Ranked"
+    };
   }
 
-  function updateTicketStatus(ticketId, newStatus, resolutionNote) {
+  function updateTicketStatus(ticketId, newStatus, resolutionNote, assignedTeam) {
     var list = getSosTickets();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ticketId) {
         list[i].status = normalizeStatus(newStatus);
-        if (resolutionNote !== undefined) {
-          list[i].resolutionNote = resolutionNote;
-        }
+        if (resolutionNote !== undefined) list[i].resolutionNote = resolutionNote;
+        if (assignedTeam !== undefined) list[i].assignedTeam = assignedTeam;
         list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
     }
     saveSosTickets(list);
   }
 
+  function forceManualPriority(ticketId) {
+    var list = getSosTickets();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ticketId) {
+        list[i].manualOverride = true;
+        list[i].triageScore = 100;
+        list[i].priorityNum = 1;
+        list[i].priorityRank = "Rank 1 (Admin Override)";
+        list[i].resolutionNote = "Escalated to Rank 1 (100 pts) by BDRRM Command Center.";
+        list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+    saveSosTickets(list);
+  }
+
+  function setAdminNote(ticketId, noteText) {
+    var list = getSosTickets();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ticketId) {
+        list[i].adminNote = (noteText || "").trim();
+        list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+    saveSosTickets(list);
+  }
+
+  function getBroadcasts() {
+    try { return JSON.parse(localStorage.getItem(BROADCASTS_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function addBroadcast(zone, severity, message) {
+    var list = getBroadcasts();
+    var entry = {
+      id: "SMS-" + String(list.length + 1).padStart(2, "0"),
+      zone: zone,
+      severity: severity,
+      message: message,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    };
+    list.unshift(entry);
+    localStorage.setItem(BROADCASTS_KEY, JSON.stringify(list));
+    return entry;
+  }
+
   function getCurrentUser() {
     try {
       var raw = localStorage.getItem(SESSION_KEY);
       return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
+    } catch (e) { return null; }
   }
 
   function getMyReports() {
@@ -144,9 +362,7 @@ var JuanMapStore = (function () {
       var t = all[i];
       var isOnDevice = deviceIds.indexOf(t.id) !== -1;
       var isUserPhone = userPhone && normalizePhone(t.contact) === userPhone;
-      if (isOnDevice || isUserPhone) {
-        mine.push(t);
-      }
+      if (isOnDevice || isUserPhone) mine.push(t);
     }
     return mine;
   }
@@ -169,11 +385,7 @@ var JuanMapStore = (function () {
         return { success: false, message: "Incorrect password. Please try again." };
       }
     }
-
-    return {
-      success: false,
-      message: "Account not found. Please Sign Up or use Emergency SOS directly."
-    };
+    return { success: false, message: "Account not found. Please Sign Up or use Emergency SOS directly." };
   }
 
   function registerResident(data) {
@@ -213,10 +425,17 @@ var JuanMapStore = (function () {
   return {
     normalizePhone: normalizePhone,
     normalizeStatus: normalizeStatus,
+    getDistanceMeters: getDistanceMeters,
+    getElevationTier: getElevationTier,
+    computeTriageScore: computeTriageScore,
     getUsers: getUsers,
     getSosTickets: getSosTickets,
     addSosTicket: addSosTicket,
     updateTicketStatus: updateTicketStatus,
+    forceManualPriority: forceManualPriority,
+    setAdminNote: setAdminNote,
+    getBroadcasts: getBroadcasts,
+    addBroadcast: addBroadcast,
     getCurrentUser: getCurrentUser,
     getMyReports: getMyReports,
     login: login,

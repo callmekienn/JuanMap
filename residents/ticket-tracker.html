@@ -3,108 +3,751 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JuanMap - My SOS Reports</title>
+  <title>JUANMAP - Flood Help & Safety (Resident Portal)</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    /* Unified High-Contrast JUANMAP Top Header */
+    .res-topbar {
+      background-color: #12497C;
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+    .res-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .res-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      color: #12497C;
+      font-weight: 900;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .res-brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+    }
+    .res-brand p {
+      font-size: 13px;
+      color: #dbeafe;
+      font-weight: 600;
+    }
+    .res-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-voice-help {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 2px solid #ffffff;
+      background-color: #0C355C;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-voice-help:hover { background-color: #1e3a8a; }
+    .btn-exit-portal {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background-color: #ffffff;
+      color: #12497C;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Main Container */
+    .res-container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    /* Official Barangay Warning Banner */
+    .advisory-banner {
+      background-color: #fef2f2;
+      border: 2px solid #ef4444;
+      border-left: 8px solid #ef4444;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .advisory-badge {
+      display: inline-block;
+      background-color: #ef4444;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .advisory-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: #7f1d1d;
+    }
+    .advisory-sub {
+      font-size: 13.5px;
+      color: #991b1b;
+      margin-top: 2px;
+    }
+
+    /* 2-Column Accessible Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card-panel {
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+    .card-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .card-panel-header h2 {
+      font-size: 19px;
+      font-weight: 800;
+      color: #12497C;
+    }
+
+    /* Active SOS Status Tracker */
+    .tracker-card {
+      background-color: #eff6ff;
+      border: 2.5px solid #12497C;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .tracker-card.is-urgent {
+      background-color: #fef2f2;
+      border-color: #ef4444;
+    }
+    .tracker-card.is-safe {
+      background-color: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .tracker-status-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .bg-reported { background-color: #ef4444; }
+    .bg-processing { background-color: #2563eb; }
+    .bg-resolved { background-color: #16a34a; }
+
+    .tracker-big-msg {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 10px 0 6px;
+    }
+    .tracker-detail {
+      font-size: 14.5px;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+    .bdrrm-note-box {
+      background-color: #ffffff;
+      border-left: 5px solid #12497C;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      color: #1e3a8a;
+      margin: 10px 0 14px;
+    }
+    .tracker-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-big-followup {
+      height: 50px;
+      border: none;
+      border-radius: 12px;
+      background-color: #ef4444;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-big-followup:hover { background-color: #dc2626; }
+    .btn-big-safe {
+      height: 50px;
+      border: none;
+      border-radius: 12px;
+      background-color: #16a34a;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-big-safe:hover { background-color: #15803d; }
+
+    /* Step-by-Step Form Headings */
+    .step-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 16px 0 10px;
+    }
+    .step-heading:first-of-type { margin-top: 0; }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: #12497C;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Large Situation Choice Cards */
+    .situation-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sit-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2.5px solid #cbd5e1;
+      background-color: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .sit-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 2px #64748b;
+    }
+    .sit-card strong {
+      display: block;
+      font-size: 16px;
+      color: #0f172a;
+    }
+    .sit-card span {
+      display: block;
+      font-size: 13.5px;
+      color: #475569;
+    }
+    .sit-card.selected-critical {
+      border-color: #ef4444;
+      background-color: #fef2f2;
+    }
+    .sit-card.selected-relief {
+      border-color: #f97316;
+      background-color: #fff7ed;
+    }
+    .sit-card.selected-safe {
+      border-color: #16a34a;
+      background-color: #f0fdf4;
+    }
+
+    /* Large Input Fields & People Counter */
+    .field-group { margin-bottom: 12px; }
+    .field-group label {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 5px;
+    }
+    .big-input {
+      width: 100%;
+      height: 50px;
+      padding: 0 14px;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      background-color: #ffffff;
+    }
+    .big-input:focus {
+      outline: none;
+      border-color: #12497C;
+      box-shadow: 0 0 0 3px rgba(18, 73, 124, 0.18);
+    }
+
+    .two-col-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .pax-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 50px;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      background-color: #ffffff;
+      overflow: hidden;
+    }
+    .pax-stepper button {
+      width: 52px;
+      height: 100%;
+      border: none;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      font-size: 24px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pax-stepper button:hover { background-color: #cbd5e1; }
+    .pax-stepper span {
+      font-size: 18px;
+      font-weight: 800;
+      color: #12497C;
+    }
+
+    /* Large Priority Checkboxes */
+    .vuln-box-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0 16px;
+    }
+    .big-check-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background-color: #f8fafc;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .big-check-card input {
+      width: 22px;
+      height: 22px;
+      accent-color: #12497C;
+      flex-shrink: 0;
+    }
+
+    .gps-summary-bar {
+      background-color: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      color: #1e3a8a;
+      margin-bottom: 16px;
+    }
+
+    .btn-hero-sos {
+      width: 100%;
+      min-height: 62px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 14px;
+      background-color: #ef4444;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-hero-sos:hover { background-color: #dc2626; }
+
+    /* Map & Plain-English Color Legend */
+    .btn-find-gps {
+      height: 42px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 10px;
+      background-color: #12497C;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-find-gps:hover { background-color: #0C355C; }
+
+    .simple-legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background-color: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .map-frame {
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      border: 2px solid #94a3b8;
+      overflow: hidden;
+      position: relative;
+    }
+    #residentSimpleMap { width: 100%; height: 100%; }
+    .map-tap-hint {
+      font-size: 13.5px;
+      color: #475569;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Safe Evacuation Centers */
+    .evac-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border: 2px solid #bbf7d0;
+      background-color: #f0fdf4;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .evac-item strong {
+      display: block;
+      font-size: 16px;
+      color: #14532d;
+    }
+    .evac-item span {
+      display: block;
+      font-size: 13.5px;
+      color: #166534;
+    }
+    .btn-show-evac {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 2px solid #16a34a;
+      background-color: #ffffff;
+      color: #15803d;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-show-evac:hover {
+      background-color: #16a34a;
+      color: #ffffff;
+    }
+
+    /* Past Reports List */
+    .simple-history-item {
+      padding: 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background-color: #f8fafc;
+    }
+
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .two-col-inputs, .vuln-box-grid, .tracker-btn-row { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
+  <header class="res-topbar">
+    <div class="res-brand">
+      <div class="res-logo">LOGO</div>
+      <div>
+        <h1>JUANMAP &bull; Flood Help &amp; Rescue</h1>
+        <p>Barangay Dalandanan Emergency Resident Portal</p>
+      </div>
+    </div>
 
-  <div id="bgMap"></div>
-  <div class="map-overlay"></div>
+    <div class="res-header-actions">
+      <button type="button" class="btn-voice-help" id="btnReadAloud" title="Listen to the latest flood warning out loud">
+        &#128266; Listen to Warning
+      </button>
+      <a href="../index.html" class="btn-exit-portal" id="btnResidentLogout">
+        Exit Portal
+      </a>
+    </div>
+  </header>
 
-  <header id="sharedTopHeader"></header>
+  <main class="res-container">
+    <!-- Official Barangay Warning Banner -->
+    <div class="advisory-banner" role="alert">
+      <div>
+        <span class="advisory-badge">Official Barangay Warning</span>
+        <div class="advisory-text" id="latestAdvisoryTitle">Tullahan Creek: Flood Watch (Early Evacuation for Low-Lying Areas)</div>
+        <div class="advisory-sub" id="latestAdvisoryBody">If floodwater is rising inside your home, press the red EMERGENCY SOS button below or move to Dalandanan Barangay Hall.</div>
+      </div>
+    </div>
 
-  <main class="center-wrapper">
-    <div class="modal-stage">
-      <div class="flip-card" id="reportsFlipCard">
+    <div class="main-grid">
+      <!-- LEFT COLUMN: Live Rescue Status + Simple Step-by-Step SOS Form -->
+      <div>
+        <div id="activeRescueTrackerContainer"></div>
 
-        <!-- FRONT FACE: Auto-Loaded List of Report Copies -->
-        <section class="card-face card-front">
-          <div>
-            <h2>My SOS Reports</h2>
-            <p class="subtitle">Saved copies of your submitted reports &amp; current progress.</p>
-
-            <div id="myReportsListArea" style="max-height: 370px; overflow-y: auto;"></div>
+        <section class="card-panel">
+          <div class="card-panel-header">
+            <h2>Ask for Help (Emergency SOS)</h2>
           </div>
 
-          <div class="toggle-link">
-            <a id="flipToSosForm">Send Emergency SOS</a> &bull; <a href="../index.html">Back to Sign In</a>
+          <!-- STEP 1 -->
+          <div class="step-heading">
+            <span class="step-num">1</span>
+            <span>What is happening right now?</span>
           </div>
-        </section>
 
-        <!-- BACK FACE: Emergency Flood SOS Form -->
-        <section class="card-face card-back">
-          <div>
-            <h2 class="sos-heading">Emergency Flood SOS</h2>
-            <p class="subtitle">Essential rescue details only — no account required.</p>
+          <div class="situation-grid" id="situationChoices">
+            <button type="button" class="sit-card selected-critical" data-val="Critical">
+              <span class="sit-dot" style="background:#ef4444;"></span>
+              <div>
+                <strong>TRAPPED IN FLOODWATER (URGENT)</strong>
+                <span>Water is rising and we need a rescue boat or truck immediately</span>
+              </div>
+            </button>
 
-            <div id="pgSosAlreadyOpenNotice" class="sos-active-notice hidden">
-              Emergency SOS form is already open below. Fill in your details and click Send.
+            <button type="button" class="sit-card" data-val="Need Relief">
+              <span class="sit-dot" style="background:#f97316;"></span>
+              <div>
+                <strong>NEED FOOD, WATER, OR MEDICINE</strong>
+                <span>We are on higher ground but need supplies or medical assistance</span>
+              </div>
+            </button>
+
+            <button type="button" class="sit-card" data-val="Safe">
+              <span class="sit-dot" style="background:#16a34a;"></span>
+              <div>
+                <strong>WE ARE SAFE / REPORTING ONLY</strong>
+                <span>We are in a safe area and just updating the barangay</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- STEP 2 -->
+          <div class="step-heading">
+            <span class="step-num">2</span>
+            <span>Who needs help?</span>
+          </div>
+
+          <div class="two-col-inputs">
+            <div class="field-group">
+              <label for="resNameInput">Full Name</label>
+              <input type="text" class="big-input" id="resNameInput" placeholder="e.g. Juan Dela Cruz">
+            </div>
+            <div class="field-group">
+              <label for="resPhoneInput">Mobile Number</label>
+              <input type="tel" class="big-input" id="resPhoneInput" placeholder="e.g. 0917 889 4321">
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div class="step-heading">
+            <span class="step-num">3</span>
+            <span>Where are you and how many people?</span>
+          </div>
+
+          <div class="two-col-inputs">
+            <div class="field-group">
+              <label for="resLandmarkInput">Street or Nearest Landmark</label>
+              <input type="text" class="big-input" id="resLandmarkInput" placeholder="e.g. Near Tullahan Creek / Felo St.">
             </div>
 
-            <form id="pageSosForm">
-              <input type="hidden" id="pgLat" value="14.6972">
-              <input type="hidden" id="pgLng" value="120.9735">
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Full Name *</label>
-                  <input type="text" id="pgName" required placeholder="Juan Dela Cruz">
-                </div>
-
-                <div class="form-group">
-                  <label>Mobile Number *</label>
-                  <input type="tel" id="pgContact" inputmode="tel" maxlength="16" required placeholder="0917-555-4321">
-                </div>
+            <div class="field-group">
+              <label>How many people?</label>
+              <div class="pax-stepper">
+                <button type="button" id="btnPaxMinus" aria-label="Decrease number of people">&minus;</button>
+                <span id="paxCountDisplay">1 Person</span>
+                <button type="button" id="btnPaxPlus" aria-label="Increase number of people">+</button>
               </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label>People Trapped *</label>
-                  <input type="number" id="pgCount" min="1" value="1" required>
-                </div>
-
-                <div class="form-group">
-                  <label>Flood Severity *</label>
-                  <select id="pgDistress" required>
-                    <option value="Critical">Critical (Waist/Chest deep)</option>
-                    <option value="Relief">Relief (Need evacuation/aid)</option>
-                    <option value="Safe">Safe (Monitoring only)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="gps-status-bar">
-                <span id="pgGpsText">GPS: Detecting your location...</span>
-                <button type="button" id="btnPgRefreshGps">Refresh GPS</button>
-              </div>
-
-              <div class="form-group">
-                <label id="pgLandmarkLabel">Exact Address / Landmark *</label>
-                <input type="text" id="pgLandmark" required placeholder="e.g. Purok 3, Miranda St. near red gate">
-              </div>
-
-              <div class="form-group">
-                <label>Special Needs (Optional)</label>
-                <div class="quick-tags">
-                  <label><input type="checkbox" name="pgNeeds" value="Senior Citizen"> Senior</label>
-                  <label><input type="checkbox" name="pgNeeds" value="Infant / Child"> Child</label>
-                  <label><input type="checkbox" name="pgNeeds" value="PWD / Bedridden"> PWD</label>
-                  <label><input type="checkbox" name="pgNeeds" value="Pregnant"> Pregnant</label>
-                </div>
-              </div>
-
-              <p class="error-msg" id="pgSosError"></p>
-
-              <button type="submit" class="btn-sos-submit">Send SOS Rescue Request</button>
-            </form>
+            </div>
           </div>
 
-          <div class="toggle-link">
-            <a id="flipBackToReports">Back to My Reports</a>
+          <div class="field-group" style="margin-top:6px;">
+            <label>Anyone who needs priority rescue? (Tap all that apply)</label>
+            <div class="vuln-box-grid">
+              <label class="big-check-card">
+                <input type="checkbox" class="vuln-chk" value="Senior">
+                <span>Senior Citizen</span>
+              </label>
+              <label class="big-check-card">
+                <input type="checkbox" class="vuln-chk" value="PWD">
+                <span>Person with Disability (PWD)</span>
+              </label>
+              <label class="big-check-card">
+                <input type="checkbox" class="vuln-chk" value="Infant">
+                <span>Infant or Young Child</span>
+              </label>
+              <label class="big-check-card">
+                <input type="checkbox" class="vuln-chk" value="Medical">
+                <span>Sick / Needs Medicine</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="gps-summary-bar" id="gpsLocationSummary">
+            <strong>Pinned Map Location:</strong> Low-Lying Area near Tullahan Riverbank (High Flood Risk)
+          </div>
+
+          <button type="button" class="btn-hero-sos" id="btnSendEmergencySos">
+            &#128680; SEND EMERGENCY SOS NOW
+          </button>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Flood Map, Safe Evacuation Centers, and Past Reports -->
+      <div>
+        <section class="card-panel">
+          <div class="card-panel-header">
+            <h2>Flood &amp; Safe Areas Map</h2>
+            <button type="button" class="btn-find-gps" id="btnUseMyGps">
+              &#128205; Find My Location
+            </button>
+          </div>
+
+          <div class="simple-legend-bar">
+            <span class="legend-pill"><span class="legend-dot" style="background:#ef4444;"></span> Flood Danger Area</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#f97316;"></span> Flood Watch Area</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#16a34a;"></span> Safe Evacuation Center</span>
+          </div>
+
+          <div class="map-frame">
+            <div id="residentSimpleMap"></div>
+          </div>
+          <p class="map-tap-hint">
+            Tip: Tap anywhere on the map to point to your exact house location.
+          </p>
+        </section>
+
+        <section class="card-panel">
+          <div class="card-panel-header">
+            <h2>Safe Evacuation Centers</h2>
+          </div>
+
+          <div class="evac-item">
+            <div>
+              <strong>Dalandanan Barangay Hall</strong>
+              <span>MacArthur Highway &bull; High &amp; Safe Ground</span>
+            </div>
+            <button type="button" class="btn-show-evac" onclick="pointToSafeCenter(14.7016, 120.9726, 'Dalandanan Barangay Hall')">
+              Show on Map
+            </button>
+          </div>
+
+          <div class="evac-item" style="margin-bottom:0;">
+            <div>
+              <strong>Valenzuela City School of Math &amp; Science</strong>
+              <span>A. Pablo St. &bull; High &amp; Safe Ground</span>
+            </div>
+            <button type="button" class="btn-show-evac" onclick="pointToSafeCenter(14.7024, 120.9745, 'ValMaSci Evacuation Center')">
+              Show on Map
+            </button>
           </div>
         </section>
 
+        <section class="card-panel" style="margin-bottom:0;">
+          <div class="card-panel-header">
+            <h2>My Sent SOS Reports</h2>
+          </div>
+          <div id="myRecentTicketsList"></div>
+        </section>
       </div>
     </div>
   </main>
@@ -112,238 +755,303 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../assets/js/data.js"></script>
   <script src="../assets/js/store.js"></script>
-  <script src="../assets/js/resident-layout.js"></script>
   <script>
-    var flipCard = document.getElementById("reportsFlipCard");
-    var currentUser = JuanMapStore.getCurrentUser();
+    var currentUser = (typeof JuanMapStore !== "undefined" && JuanMapStore.getCurrentUser) ? JuanMapStore.getCurrentUser() : null;
+    var defaultName = (currentUser && currentUser.name) ? currentUser.name : "Love Aloha";
+    var defaultPhone = (currentUser && currentUser.contact) ? currentUser.contact : "09178894321";
 
-    function syncCardHeight() {
-      var activeFace = flipCard.classList.contains("is-flipped")
-        ? document.querySelector(".card-back")
-        : document.querySelector(".card-front");
-      if (activeFace) flipCard.style.height = activeFace.offsetHeight + "px";
-    }
+    document.getElementById("resNameInput").value = defaultName;
+    document.getElementById("resPhoneInput").value = defaultPhone;
 
-    function openSosOnReportsPage() {
-      var notice = document.getElementById("pgSosAlreadyOpenNotice");
-      if (flipCard.classList.contains("is-flipped")) {
-        notice.classList.remove("hidden");
-        document.getElementById("pgName").focus();
-        syncCardHeight();
-        return;
-      }
-      notice.classList.add("hidden");
-      document.getElementById("pgSosError").textContent = "";
-      if (currentUser) {
-        document.getElementById("pgName").value = currentUser.name || "";
-        document.getElementById("pgContact").value = currentUser.contact || "";
-        document.getElementById("pgLandmark").value = currentUser.address || "";
-      }
-      flipCard.classList.add("is-flipped");
-      JuanMapLayout.setNavActive("sos");
-      capturePageGPS();
-      syncCardHeight();
-    }
-
-    function backToReportsFront() {
-      document.getElementById("pgSosAlreadyOpenNotice").classList.add("hidden");
-      renderMyReportsList();
-      flipCard.classList.remove("is-flipped");
-      JuanMapLayout.setNavActive("reports");
-      syncCardHeight();
-    }
-
-    JuanMapLayout.init({
-      rootPath: "../",
-      activePage: "reports",
-      onSosClick: openSosOnReportsPage,
-      onReportsClick: function (event) {
-        if (flipCard.classList.contains("is-flipped")) {
-          event.preventDefault();
-          backToReportsFront();
-        }
-      }
-    });
-
-    window.addEventListener("load", syncCardHeight);
-    window.addEventListener("resize", syncCardHeight);
-
-    function validateAndFormatPHMobile(rawInput) {
-      var cleaned = (rawInput || "").replace(/[\s\-()]/g, "");
-      if (/^\+639\d{9}$/.test(cleaned)) return { valid: true, formatted: "0" + cleaned.slice(3) };
-      if (/^639\d{9}$/.test(cleaned)) return { valid: true, formatted: "0" + cleaned.slice(2) };
-      if (/^09\d{9}$/.test(cleaned)) return { valid: true, formatted: cleaned };
-      return { valid: false, message: "Please enter a valid 11-digit PH mobile number (e.g. 0917-555-4321)." };
-    }
-
-    function buildProgressBarHtml(status) {
-      if (status === "Cancelled") {
-        return '<div class="cancelled-note">Report withdrawn before responder dispatch (kept in log for DRRMO audit).</div>';
-      }
-      var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
-      if (status === "Resolved") {
-        s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
-      } else if (status === "Processing") {
-        s1 = "progress-step done"; s2 = "progress-step active";
-      }
-      return (
-        '<div class="progress-flow">' +
-        '  <div class="' + s1 + '">Reported</div>' +
-        '  <span class="progress-arrow">&rarr;</span>' +
-        '  <div class="' + s2 + '">Processing</div>' +
-        '  <span class="progress-arrow">&rarr;</span>' +
-        '  <div class="' + s3 + '">Resolved</div>' +
-        '</div>'
-      );
-    }
-
-    function renderMyReportsList() {
-      var reports = JuanMapStore.getMyReports();
-      var container = document.getElementById("myReportsListArea");
-      var actionLink = document.getElementById("flipToSosForm");
-
-      if (reports.length === 0) {
-        if (actionLink) actionLink.textContent = "Send Emergency SOS";
-        container.innerHTML =
-          '<div class="safety-advisory-box">' +
-          '  <strong>No SOS reports submitted on this device yet.</strong>' +
-          '  Click "Send Emergency SOS" below if you need flood rescue assistance.' +
-          '</div>';
-        syncCardHeight();
-        return;
-      }
-
-      if (actionLink) actionLink.textContent = "Submit Another SOS";
-
-      var html = "";
-      for (var i = 0; i < reports.length; i++) {
-        var r = reports[i];
-        var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
-        var noteHtml = r.resolutionNote ? '<div><strong>Note:</strong> ' + r.resolutionNote + '</div>' : "";
-
-        var actionsHtml = "";
-        if (r.status === "Reported") {
-          actionsHtml =
-            '<div class="report-action-row">' +
-            '  <button type="button" class="btn-safe-mark" onclick="markPageReportSafe(\'' + r.id + '\')">I Am Now Safe</button>' +
-            '  <button type="button" class="btn-cancel-report" onclick="cancelPageReport(\'' + r.id + '\')">Cancel Report</button>' +
-            '</div>';
-        } else if (r.status === "Processing") {
-          actionsHtml =
-            '<div class="dispatch-lock-note">Responder dispatch is in progress. Cancel is disabled; tap "I Am Now Safe" if already evacuated.</div>' +
-            '<button type="button" class="btn-safe-mark" onclick="markPageReportSafe(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>';
-        }
-
-        html +=
-          '<div class="report-copy-card">' +
-          '  <div class="report-copy-header">' +
-          '    <span class="report-time-label">Reported &bull; ' + r.timestamp + '</span>' +
-          '    <span class="status-pill-badge ' + r.status.toLowerCase() + '">' + r.status + '</span>' +
-          '  </div>' +
-          buildProgressBarHtml(r.status) +
-          '  <div class="status-detail-list">' +
-          '    <div><strong>Name:</strong> ' + r.residentName + ' (' + r.contact + ')</div>' +
-          '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
-          '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
-          '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
-          noteHtml +
-          '  </div>' +
-          actionsHtml +
-          '</div>';
-      }
-
-      html +=
-        '<div class="hotline-bar"><span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span><a href="tel:0282921405">Call Post</a></div>' +
-        '<div class="status-actions"><button type="button" class="btn-secondary" onclick="renderMyReportsList()">Refresh Progress</button><a href="hazard-map.html" class="btn-secondary">View Hazard Map</a></div>';
-
-      container.innerHTML = html;
-      syncCardHeight();
-    }
-
-    function markPageReportSafe(reportId) {
-      if (!confirm("Confirm that you and your household are now in a safe location?")) return;
-      JuanMapStore.updateTicketStatus(reportId, "Resolved", "Marked Safe by Resident");
-      renderMyReportsList();
-    }
-
-    function cancelPageReport(reportId) {
-      if (!confirm("Cancel this SOS report? Only cancel if submitted by mistake or rescue is no longer needed.")) return;
-      JuanMapStore.updateTicketStatus(reportId, "Cancelled", "Cancelled by Resident");
-      renderMyReportsList();
-    }
-
-    renderMyReportsList();
-
-    function capturePageGPS() {
-      var gpsText = document.getElementById("pgGpsText");
-      var landmarkInput = document.getElementById("pgLandmark");
-      var landmarkLabel = document.getElementById("pgLandmarkLabel");
-      gpsText.textContent = "GPS: Detecting your location...";
-
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          function (pos) {
-            var lat = pos.coords.latitude.toFixed(4);
-            var lng = pos.coords.longitude.toFixed(4);
-            document.getElementById("pgLat").value = lat;
-            document.getElementById("pgLng").value = lng;
-            gpsText.textContent = "GPS Locked: " + lat + ", " + lng;
-            landmarkInput.required = false;
-            landmarkLabel.textContent = "Address / Landmark (Optional — GPS Locked)";
-          },
-          function () {
-            gpsText.textContent = "GPS Unavailable — Enter address below";
-            landmarkInput.required = true;
-            landmarkLabel.textContent = "Exact Address / Landmark * (Required)";
-          },
-          { enableHighAccuracy: true, timeout: 7000 }
-        );
-      }
-    }
-
-    document.getElementById("btnPgRefreshGps").onclick = capturePageGPS;
-    document.getElementById("flipToSosForm").onclick = openSosOnReportsPage;
-    document.getElementById("flipBackToReports").onclick = backToReportsFront;
-
-    document.getElementById("pageSosForm").onsubmit = function (event) {
-      event.preventDefault();
-      var errorEl = document.getElementById("pgSosError");
-      var phoneCheck = validateAndFormatPHMobile(document.getElementById("pgContact").value.trim());
-      if (!phoneCheck.valid) {
-        errorEl.textContent = phoneCheck.message;
-        document.getElementById("pgContact").focus();
-        syncCardHeight();
-        return;
-      }
-      errorEl.textContent = "";
-
-      var selectedNeeds = [];
-      var boxes = document.querySelectorAll('input[name="pgNeeds"]:checked');
-      for (var i = 0; i < boxes.length; i++) selectedNeeds.push(boxes[i].value);
-
-      var latVal = Number(document.getElementById("pgLat").value) || 14.6972;
-      var lngVal = Number(document.getElementById("pgLng").value) || 120.9735;
-      var manualLandmark = document.getElementById("pgLandmark").value.trim() || ("Pinned via Device GPS (" + latVal + ", " + lngVal + ")");
-
-      JuanMapStore.addSosTicket({
-        residentName: document.getElementById("pgName").value.trim(),
-        contact: phoneCheck.formatted,
-        trappedCount: Number(document.getElementById("pgCount").value),
-        distressLevel: document.getElementById("pgDistress").value,
-        landmark: manualLandmark,
-        specialNeeds: selectedNeeds,
-        lat: latVal,
-        lng: lngVal,
-        elevation: 1.4
-      });
-
-      document.getElementById("pageSosForm").reset();
-      backToReportsFront();
+    document.getElementById("btnResidentLogout").onclick = function () {
+      if (typeof JuanMapStore !== "undefined" && JuanMapStore.logout) JuanMapStore.logout();
     };
 
-    window.addEventListener("storage", function (e) {
-      if (e.key === "juanmap_sos_tickets") renderMyReportsList();
+    // Audio Helper for Seniors & Visually Impaired Users
+    document.getElementById("btnReadAloud").onclick = function () {
+      if (!("speechSynthesis" in window)) {
+        alert("Sorry, voice read-aloud is not supported in this browser.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      var titleTxt = document.getElementById("latestAdvisoryTitle").textContent;
+      var bodyTxt = document.getElementById("latestAdvisoryBody").textContent;
+      var msg = new SpeechSynthesisUtterance("Official warning from Barangay Dalandanan. " + titleTxt + ". " + bodyTxt);
+      msg.lang = "en-US";
+      msg.rate = 0.92;
+      window.speechSynthesis.speak(msg);
+    };
+
+    // People Stepper (- and +)
+    var paxCount = 1;
+    function updatePaxLabel() {
+      document.getElementById("paxCountDisplay").textContent = paxCount + (paxCount === 1 ? " Person" : " People");
+    }
+    document.getElementById("btnPaxMinus").onclick = function () {
+      if (paxCount > 1) { paxCount--; updatePaxLabel(); }
+    };
+    document.getElementById("btnPaxPlus").onclick = function () {
+      if (paxCount < 30) { paxCount++; updatePaxLabel(); }
+    };
+
+    // Situation Card Selection
+    var chosenDistress = "Critical";
+    var sitCards = document.querySelectorAll("#situationChoices .sit-card");
+    for (var i = 0; i < sitCards.length; i++) {
+      sitCards[i].onclick = function () {
+        for (var j = 0; j < sitCards.length; j++) {
+          sitCards[j].classList.remove("selected-critical", "selected-relief", "selected-safe");
+        }
+        chosenDistress = this.getAttribute("data-val");
+        if (chosenDistress === "Critical") this.classList.add("selected-critical");
+        else if (chosenDistress === "Need Relief") this.classList.add("selected-relief");
+        else this.classList.add("selected-safe");
+      };
+    }
+
+    // Simple, Jargon-Free Leaflet Map
+    var simpleMap = L.map("residentSimpleMap").setView([14.6978, 120.9742], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(simpleMap);
+
+    var dalandananBoundary = [
+      [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
+      [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
+      [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
+      [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
+    ];
+    L.polygon(dalandananBoundary, {
+      color: "#12497C", weight: 2.5, dashArray: "7, 5", fillOpacity: 0.03, interactive: false
+    }).addTo(simpleMap);
+
+    var floodAreas = [
+      { name: "Flood Danger Area (Tullahan Riverbank, Felo 1-2)", color: "#ef4444", coords: [[14.6960, 120.9718], [14.6965, 120.9758], [14.6942, 120.9756], [14.6944, 120.9716]] },
+      { name: "Flood Watch Area (C. Santiago St., San Simon, E. Esteban St.)", color: "#f97316", coords: [[14.6982, 120.9715], [14.6985, 120.9760], [14.6960, 120.9758], [14.6960, 120.9718]] },
+      { name: "High & Safe Ground (MacArthur Hwy, Brgy. Hall)", color: "#16a34a", coords: [[14.7032, 120.9695], [14.7035, 120.9762], [14.7002, 120.9762], [14.7002, 120.9695]] }
+    ];
+    for (var f = 0; f < floodAreas.length; f++) {
+      L.polygon(floodAreas[f].coords, {
+        color: floodAreas[f].color, fillColor: floodAreas[f].color, fillOpacity: 0.22, weight: 1.5
+      }).bindPopup("<strong>" + floodAreas[f].name + "</strong>").addTo(simpleMap);
+    }
+
+    // Safe Evacuation Markers
+    L.circleMarker([14.7016, 120.9726], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: "#16a34a", fillOpacity: 0.95 })
+      .bindPopup("<strong>SAFE EVACUATION CENTER:</strong><br>Dalandanan Barangay Hall").addTo(simpleMap);
+    L.circleMarker([14.7024, 120.9745], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: "#16a34a", fillOpacity: 0.95 })
+      .bindPopup("<strong>SAFE EVACUATION CENTER:</strong><br>Valenzuela City School of Math & Science").addTo(simpleMap);
+
+    // Pinned Resident Location
+    var userLat = 14.6962;
+    var userLng = 120.9725;
+    var residentPin = L.circleMarker([userLat, userLng], {
+      radius: 12, color: "#ffffff", weight: 3, fillColor: "#ef4444", fillOpacity: 1
+    }).bindPopup("<strong>Your Pinned Location</strong>").addTo(simpleMap);
+
+    function estimateElevation(lat) {
+      if (lat < 14.6964) return 1.1;
+      if (lat < 14.6984) return 1.9;
+      if (lat < 14.7004) return 3.1;
+      return 4.3;
+    }
+
+    function describeAreaSimply(lat) {
+      if (lat < 14.6964) return "Low-Lying Area near Tullahan Riverbank (High Flood Risk)";
+      if (lat < 14.6984) return "Flood Watch Area (C. Santiago / E. Esteban)";
+      if (lat < 14.7004) return "Moderate Elevation Area (Fortune / Feliville)";
+      return "High & Safe Ground (Near MacArthur Highway)";
+    }
+
+    function setResidentPin(lat, lng, customText) {
+      userLat = Number(lat.toFixed(5));
+      userLng = Number(lng.toFixed(5));
+      residentPin.setLatLng([userLat, userLng]);
+      var desc = customText || describeAreaSimply(userLat);
+      document.getElementById("gpsLocationSummary").innerHTML =
+        "<strong>Pinned Map Location:</strong> " + desc;
+    }
+
+    simpleMap.on("click", function (e) {
+      setResidentPin(e.latlng.lat, e.latlng.lng);
+      residentPin.openPopup();
     });
+
+    function pointToSafeCenter(lat, lng, label) {
+      simpleMap.setView([lat, lng], 17);
+      L.popup().setLatLng([lat, lng]).setContent("<strong>SAFE EVACUATION CENTER:</strong><br>" + label).openOn(simpleMap);
+    }
+
+    document.getElementById("btnUseMyGps").onclick = function () {
+      if (!navigator.geolocation) {
+        alert("Automatic GPS is not available. Please tap directly on the map where your home is located.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        setResidentPin(pos.coords.latitude, pos.coords.longitude, "Your current GPS location has been pinned!");
+        simpleMap.setView([pos.coords.latitude, pos.coords.longitude], 17);
+        residentPin.openPopup();
+      }, function () {
+        alert("Location access is turned off on your device. Please tap directly on the map to pin your home.");
+      });
+    };
+
+    // Data Sync with JuanMapStore (Live across Admin & Responder Portals)
+    function loadTickets() {
+      if (typeof JuanMapStore !== "undefined" && JuanMapStore.getSosTickets) return JuanMapStore.getSosTickets();
+      try { return JSON.parse(localStorage.getItem("juanmap_sos_tickets") || "[]"); } catch (e) { return []; }
+    }
+
+    function saveTickets(list) {
+      if (typeof JuanMapStore !== "undefined" && JuanMapStore.saveSosTickets) JuanMapStore.saveSosTickets(list);
+      else localStorage.setItem("juanmap_sos_tickets", JSON.stringify(list));
+    }
+
+    function followUpTicket(ticketId) {
+      var list = loadTickets();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === ticketId) {
+          list[i].pingCount = (Number(list[i].pingCount) || 1) + 1;
+          list[i].triageScore = (Number(list[i].triageScore) || 70) + 5;
+          break;
+        }
+      }
+      saveTickets(list);
+      renderResidentScreen();
+      alert("Urgent follow-up alert sent to the Barangay Rescue Team!");
+    }
+
+    function markTicketSafe(ticketId) {
+      if (typeof JuanMapStore !== "undefined" && JuanMapStore.updateTicketStatus) {
+        JuanMapStore.updateTicketStatus(ticketId, "Resolved", "Resident confirmed they are now safe.");
+      } else {
+        var list = loadTickets();
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === ticketId) { list[i].status = "Resolved"; break; }
+        }
+        saveTickets(list);
+      }
+      renderResidentScreen();
+      alert("Thank you for updating us! Your status is now marked as Safe.");
+    }
+
+    document.getElementById("btnSendEmergencySos").onclick = function () {
+      var rName = document.getElementById("resNameInput").value.trim() || "Dalandanan Resident";
+      var rPhone = document.getElementById("resPhoneInput").value.trim() || "09170000000";
+      var rLandmark = document.getElementById("resLandmarkInput").value.trim() || "Near Tullahan Creek";
+
+      var needs = [];
+      var boxes = document.querySelectorAll(".vuln-chk:checked");
+      for (var b = 0; b < boxes.length; b++) needs.push(boxes[b].value);
+
+      var elev = estimateElevation(userLat);
+      var score = (elev < 1.5 ? 40 : (elev < 2.5 ? 30 : (elev < 4.0 ? 20 : 10))) +
+                  (chosenDistress === "Critical" ? 35 : (chosenDistress === "Need Relief" ? 20 : 5)) +
+                  (needs.length * 10) + Math.min(15, paxCount * 2);
+      var pNum = score >= 75 ? 1 : (score >= 55 ? 2 : (score >= 35 ? 3 : 4));
+
+      var list = loadTickets();
+      var newId = "SOS-" + (101 + list.length);
+      list.unshift({
+        id: newId,
+        residentName: rName,
+        contact: rPhone,
+        trappedCount: paxCount,
+        distressLevel: chosenDistress,
+        elevation: elev,
+        landmark: rLandmark,
+        lat: userLat,
+        lng: userLng,
+        status: "Reported",
+        priorityNum: pNum,
+        priorityRank: "Rank " + pNum,
+        triageScore: score,
+        specialNeeds: needs,
+        assignedTeam: "",
+        adminNote: "",
+        pingCount: 1
+      });
+
+      saveTickets(list);
+      renderResidentScreen();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      alert("EMERGENCY SOS RECEIVED (" + newId + ")! The Barangay Command Center and Rescue Teams have been alerted.");
+    };
+
+    function translateStatusForResident(st) {
+      if (st === "Reported") return { badge: "WAITING FOR RESCUE", cls: "bg-reported", cardCls: "is-urgent", headline: "Your SOS has been sent to the Barangay!", sub: "Command Center has been alerted and is assigning a rescue team to your location." };
+      if (st === "Processing") return { badge: "RESCUE TEAM ON THE WAY", cls: "bg-processing", cardCls: "", headline: "Rescuers are heading to your location now!", sub: "Stay on higher ground or upper floor and keep your phone line open." };
+      return { badge: "MARKED SAFE / COMPLETED", cls: "bg-resolved", cardCls: "is-safe", headline: "Your rescue report is marked safe.", sub: "Thank you for coordinating with Barangay Dalandanan." };
+    }
+
+    function renderResidentScreen() {
+      var broadcasts = (typeof JuanMapStore !== "undefined" && JuanMapStore.getBroadcasts) ? JuanMapStore.getBroadcasts() : [];
+      if (broadcasts.length > 0) {
+        document.getElementById("latestAdvisoryTitle").textContent = broadcasts[0].zone + " (" + broadcasts[0].timestamp + ")";
+        document.getElementById("latestAdvisoryBody").textContent = broadcasts[0].message;
+      }
+
+      var all = loadTickets();
+      var myName = (document.getElementById("resNameInput").value.trim() || defaultName).toLowerCase();
+      var mine = all.filter(function (t) {
+        return t.residentName.toLowerCase().indexOf(myName) !== -1 || t.contact === defaultPhone;
+      });
+      if (!mine.length && all.length) mine = [all[0]];
+
+      var active = null;
+      for (var i = 0; i < mine.length; i++) {
+        if (mine[i].status === "Reported" || mine[i].status === "Processing") {
+          active = mine[i];
+          break;
+        }
+      }
+
+      var trackerBox = document.getElementById("activeRescueTrackerContainer");
+      if (active) {
+        var info = translateStatusForResident(active.status);
+        var teamTxt = active.assignedTeam ? "<strong>Assigned Rescue Team:</strong> " + active.assignedTeam : "<strong>Team Status:</strong> Assigning nearest rescue unit";
+        var noteHtml = active.adminNote ? "<div class='bdrrm-note-box'><strong>Message from Barangay:</strong> " + active.adminNote + "</div>" : "";
+        var peopleLabel = active.trappedCount === 1 ? "1 person" : active.trappedCount + " people";
+
+        trackerBox.innerHTML =
+          "<div class='tracker-card " + info.cardCls + "'>" +
+          "  <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;'>" +
+          "    <span style='font-size:14px; font-weight:800; color:#12497C;'>Ticket #" + active.id + "</span>" +
+          "    <span class='tracker-status-pill " + info.cls + "'>" + info.badge + "</span>" +
+          "  </div>" +
+          "  <div class='tracker-big-msg'>" + info.headline + "</div>" +
+          "  <div class='tracker-detail'>" + info.sub + "</div>" +
+          "  <div class='tracker-detail'>" + teamTxt + " &bull; (" + peopleLabel + " at " + active.landmark + ")</div>" +
+          noteHtml +
+          "  <div class='tracker-btn-row'>" +
+          "    <button type='button' class='btn-big-followup' onclick='followUpTicket(\"" + active.id + "\")'>Send Follow-Up Alert (" + (active.pingCount || 1) + "x)</button>" +
+          "    <button type='button' class='btn-big-safe' onclick='markTicketSafe(\"" + active.id + "\")'>We Are Safe Now</button>" +
+          "  </div>" +
+          "</div>";
+      } else {
+        trackerBox.innerHTML = "";
+      }
+
+      var histHtml = "";
+      for (var h = 0; h < mine.length; h++) {
+        var tk = mine[h];
+        var stObj = translateStatusForResident(tk.status);
+        var pTxt = tk.trappedCount === 1 ? "1 person" : tk.trappedCount + " people";
+        histHtml +=
+          "<div class='simple-history-item'>" +
+          "  <div style='display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;'>" +
+          "    <strong style='font-size:15px;'>" + tk.id + " &bull; " + tk.landmark + "</strong>" +
+          "    <span class='tracker-status-pill " + stObj.cls + "' style='font-size:11.5px; padding:4px 10px;'>" + stObj.badge + "</span>" +
+          "  </div>" +
+          "  <div style='font-size:14px; color:#475569;'>Count: " + pTxt + " &bull; Situation: " + tk.distressLevel + "</div>" +
+          "</div>";
+      }
+      document.getElementById("myRecentTicketsList").innerHTML = histHtml || "<p style='color:#64748b; font-size:14.5px;'>No SOS reports sent yet.</p>";
+    }
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === "juanmap_sos_tickets" || e.key === "juanmap_broadcasts") renderResidentScreen();
+    });
+
+    renderResidentScreen();
   </script>
 </body>
 </html>

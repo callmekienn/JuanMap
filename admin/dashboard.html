@@ -1,0 +1,1084 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUANMAP - BDRRM Command Center</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background-color: #f4f5f7; color: #111827; height: 100vh; height: 100dvh; display: flex; overflow: hidden; }
+
+    .admin-sidebar { width: 245px; background-color: #12497C; color: #ffffff; border-radius: 0 18px 18px 0; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; transition: width 0.24s cubic-bezier(0.4, 0, 0.2, 1); z-index: 1000; overflow: hidden; }
+    .admin-sidebar.is-collapsed { width: 68px; cursor: pointer; }
+    .sidebar-upper { display: flex; flex-direction: column; }
+    .sidebar-top { height: 76px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #ffffff; gap: 8px; }
+    .admin-sidebar.is-collapsed .sidebar-top { flex-direction: column; justify-content: center; height: auto; padding: 12px 0; gap: 8px; }
+    .sidebar-brand { display: flex; align-items: center; gap: 10px; overflow: hidden; cursor: pointer; }
+    .sidebar-logo { width: 38px; height: 38px; border-radius: 50%; background-color: #ffffff; color: #12497C; font-weight: 800; font-size: 9.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sidebar-brand-text h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; line-height: 1.05; white-space: nowrap; }
+    .sidebar-brand-text small { display: block; font-size: 8px; font-weight: 600; letter-spacing: 0.35px; color: #e2e8f0; text-transform: uppercase; white-space: nowrap; margin-top: 2px; }
+    .admin-sidebar.is-collapsed .sidebar-brand-text,
+    .admin-sidebar.is-collapsed .nav-label,
+    .admin-sidebar.is-collapsed .admin-profile-meta,
+    .admin-sidebar.is-collapsed .btn-admin-logout { display: none; }
+
+    .btn-toggle-sidebar { background: transparent; border: none; color: #ffffff; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .btn-toggle-sidebar:hover { background: rgba(255, 255, 255, 0.14); }
+    .admin-sidebar.is-collapsed .btn-toggle-sidebar { width: 40px; height: 28px; background-color: rgba(255, 255, 255, 0.16); border-radius: 7px; }
+    .admin-sidebar.is-collapsed .btn-toggle-sidebar:hover { background-color: rgba(255, 255, 255, 0.28); }
+
+    .sidebar-nav { padding: 20px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .admin-sidebar.is-collapsed .sidebar-nav { padding: 20px 0 20px; align-items: center; }
+    .sidebar-nav-btn { display: flex; align-items: center; gap: 13px; width: 100%; height: 44px; padding: 0 14px; background: transparent; border: none; border-radius: 10px; color: #f8fafc; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; white-space: nowrap; transition: background-color 0.15s ease; }
+    .admin-sidebar.is-collapsed .sidebar-nav-btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
+    .sidebar-nav-btn:hover { background-color: rgba(12, 53, 92, 0.55); color: #ffffff; }
+    .sidebar-nav-btn.active { background-color: #0C355C; color: #ffffff; font-weight: 700; }
+    .sidebar-nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .sidebar-footer { height: 76px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .admin-sidebar.is-collapsed .sidebar-footer { justify-content: center; padding: 0; }
+    .admin-profile { display: flex; align-items: center; gap: 10px; overflow: hidden; cursor: pointer; }
+    .admin-avatar { width: 38px; height: 38px; border-radius: 50%; background-color: #ffffff; color: #12497C; font-size: 9.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .admin-profile-meta strong { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.2px; white-space: nowrap; }
+    .admin-profile-meta small { display: block; font-size: 10.5px; color: #dbeafe; white-space: nowrap; }
+    .btn-admin-logout { background: transparent; border: none; color: #ffffff; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 6px; flex-shrink: 0; }
+    .btn-admin-logout:hover { background-color: rgba(255, 255, 255, 0.14); }
+
+    .admin-main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; position: relative; background-color: #f4f5f7; }
+    .view-section { display: none; flex: 1; height: 100%; overflow-y: auto; padding: 20px 26px; }
+    .view-section.active { display: flex; flex-direction: column; }
+    .view-section.map-view-section { padding: 0; overflow: hidden; position: relative; }
+
+    .proto-page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .proto-title-group { display: flex; align-items: center; gap: 10px; }
+    .btn-back-map { background: transparent; border: none; color: #111827; font-size: 22px; font-weight: 600; cursor: pointer; line-height: 1; padding: 2px 6px; }
+    .proto-title-group h2 { font-size: 21px; font-weight: 700; color: #111827; }
+    .proto-header-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-circle-btn { width: 36px; height: 36px; border-radius: 50%; background-color: #ffffff; border: 1px solid #d1d5db; color: #374151; display: inline-flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+    .notif-dot { position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 50%; background-color: #ef4444; }
+
+    #adminLiveMap { width: 100%; height: 100%; z-index: 1; }
+    .map-top-search { position: absolute; top: 16px; right: 16px; left: auto; width: 302px; z-index: 500; display: flex; align-items: center; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 999px; padding: 0 14px; height: 40px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1); }
+    .map-top-search svg { width: 15px; height: 15px; color: #4b5563; margin-right: 8px; flex-shrink: 0; }
+    .map-top-search input { width: 100%; border: none; outline: none; font-size: 12.5px; background: transparent; color: #111827; }
+
+    .map-floating-panel { position: absolute; top: 66px; right: 16px; width: 302px; max-height: calc(100% - 82px); background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; z-index: 500; }
+    .floating-sos-card { background-color: #e5e7eb; border-radius: 10px; padding: 12px; font-size: 12px; color: #111827; }
+    .floating-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 6px; }
+    .floating-card-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .floating-card-actions select { flex: 1; height: 28px; font-size: 11px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 6px; background: #ffffff; }
+    .floating-card-actions button { height: 28px; padding: 0 10px; font-size: 11px; font-weight: 700; border-radius: 6px; border: none; background: #12497C; color: #ffffff; cursor: pointer; }
+
+    /* Interactive Popover Above Bottom Map Toolbar */
+    .map-toolbar-popover { position: absolute; bottom: 78px; left: calc(50% - 140px); transform: translateX(-50%); width: 325px; background-color: #ffffff; border: 1px solid #d1d5db; border-radius: 14px; padding: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); z-index: 510; display: none; font-size: 12px; color: #111827; }
+    .map-toolbar-popover.open { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #e5e7eb; }
+    .popover-header strong { font-size: 13px; color: #12497C; }
+    .popover-close-btn { background: transparent; border: none; font-size: 16px; font-weight: 700; color: #6b7280; cursor: pointer; line-height: 1; }
+
+    .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 11.5px; color: #374151; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px #9ca3af; }
+    .map-filter-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .map-filter-chip { height: 32px; border-radius: 999px; border: 1px solid #9ca3af; background: #ffffff; color: #374151; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .map-filter-chip.active { background: #12497C; color: #ffffff; border-color: #12497C; }
+
+    .layer-zone-item { padding: 7px 9px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 6px; cursor: pointer; background: #f9fafb; }
+    .layer-zone-item:hover { border-color: #12497C; background: #eff6ff; }
+    .layer-zone-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 11.5px; margin-bottom: 2px; }
+    .layer-zone-streets { font-size: 11px; color: #4b5563; }
+
+    .qd-field { margin-bottom: 9px; }
+    .qd-field label { display: block; font-size: 11px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    .qd-field select, .qd-field input { width: 100%; height: 34px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-size: 12px; font-family: inherit; background: #ffffff; }
+    .btn-qd-submit { width: 100%; height: 36px; border: none; border-radius: 8px; background: #12497C; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .btn-qd-submit:hover { background: #0C355C; }
+
+    /* Bottom Map Toolbar Matching Jay-Ar's Figma */
+    .map-bottom-toolbar { position: absolute; bottom: 20px; left: calc(50% - 140px); transform: translateX(-50%); background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 999px; padding: 5px 16px; display: flex; align-items: center; gap: 14px; z-index: 500; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); }
+    .toolbar-icon-btn { background: transparent; border: none; color: #374151; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+    .toolbar-icon-btn:hover, .toolbar-icon-btn.active { background-color: #e0e7ff; color: #12497C; }
+    .filter-active-badge { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; display: none; }
+    .toolbar-center-dispatch { width: 48px; height: 48px; margin: -10px 2px; border-radius: 50%; background-color: #12497C; color: #ffffff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(18, 73, 124, 0.42); transition: transform 0.15s ease; }
+    .toolbar-center-dispatch:hover { transform: scale(1.05); background-color: #0C355C; }
+
+    .filter-pill-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .pill-search-box { display: flex; align-items: center; background-color: #ffffff; border: 1px solid #9ca3af; border-radius: 999px; padding: 0 12px; height: 34px; width: 195px; }
+    .pill-search-box input { width: 100%; border: none; outline: none; font-size: 12px; margin-left: 6px; background: transparent; }
+    .pill-dropdown { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid #9ca3af; background-color: #ffffff; font-size: 12px; color: #374151; cursor: pointer; }
+    .btn-help-circle { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #9ca3af; background-color: #ffffff; color: #374151; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .blue-outline-card { background-color: #ffffff; border: 1.5px solid #3b82f6; border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th { background-color: #ffffff; color: #111827; font-size: 12px; font-weight: 700; padding: 13px 14px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    td { padding: 12px 14px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; color: #374151; }
+    tr:hover td { background-color: #f9fafb; }
+
+    .status-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+    .status-resolved { background-color: #2ecc40; color: #ffffff; }
+    .status-processing { background-color: #2563eb; color: #ffffff; }
+    .status-reported { background-color: #ef4444; color: #ffffff; }
+    .status-cancelled { background-color: #9ca3af; color: #ffffff; }
+
+    .ping-pill { display: inline-block; background-color: #12497C; color: #ffffff; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+    .score-pill { display: inline-block; background-color: #f3f4f6; color: #111827; border: 1px solid #d1d5db; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+
+    .text-critical { color: #ef4444; font-weight: 700; }
+    .text-relief { color: #f97316; font-weight: 700; }
+    .text-safe { color: #22c55e; font-weight: 700; }
+    .text-tier-1 { color: #ef4444; font-weight: 700; }
+    .text-tier-2 { color: #f97316; font-weight: 700; }
+    .text-tier-3 { color: #f59e0b; font-weight: 700; }
+    .text-tier-4 { color: #22c55e; font-weight: 700; }
+
+    .row-dots-btn { background: transparent; border: none; color: #4b5563; font-size: 16px; font-weight: 800; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+    .row-dots-btn:hover { background-color: #f3f4f6; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .kpi-card { border-radius: 10px; padding: 14px 16px; color: #ffffff; text-align: center; }
+    .kpi-tier-1 { background-color: #ef4444; }
+    .kpi-tier-2 { background-color: #f97316; }
+    .kpi-tier-3 { background-color: #df8e2b; }
+    .kpi-tier-4 { background-color: #35d445; }
+    .kpi-card small { display: block; font-size: 11px; font-weight: 600; }
+    .kpi-card .kpi-num { font-size: 30px; font-weight: 800; line-height: 1.15; margin: 4px 0 2px; }
+    .kpi-card span { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
+
+    .elevation-split { display: grid; grid-template-columns: 0.95fr 1.25fr; gap: 16px; flex: 1; min-height: 360px; }
+    .dem-map-box { position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid #4b5563; min-height: 350px; }
+    #elevationDemMap { width: 100%; height: 100%; }
+    .dem-zoom-stack { position: absolute; top: 12px; right: 12px; z-index: 500; display: flex; flex-direction: column; gap: 4px; }
+    .dem-zoom-stack button { width: 28px; height: 28px; background-color: #ffffff; border: 1px solid #374151; border-radius: 5px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .dem-table-title { padding: 13px 16px; font-size: 12px; font-weight: 800; color: #111827; border-bottom: 1px solid #e5e7eb; text-transform: uppercase; letter-spacing: 0.3px; }
+    .dem-action-icons { display: inline-flex; gap: 5px; }
+    .dem-mini-btn { width: 24px; height: 24px; border: 1px solid #d1d5db; border-radius: 4px; background-color: #ffffff; color: #4b5563; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .dem-mini-btn:hover { border-color: #12497C; color: #12497C; }
+
+    .broadcast-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    .card-box { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; }
+    .card-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: #111827; }
+    .step-label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #374151; margin-bottom: 10px; }
+    .step-circle { width: 20px; height: 20px; border-radius: 50%; border: 1px solid #9ca3af; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; color: #374151; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .choice-pill { height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #9ca3af; background-color: #ffffff; color: #374151; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .choice-pill.active { background-color: #ef4444; color: #ffffff; border-color: #ef4444; }
+    .broadcast-textarea { width: 100%; min-height: 115px; padding: 12px 14px; border: 1px solid #9ca3af; border-radius: 10px; font-family: inherit; font-size: 12.5px; color: #111827; resize: vertical; margin-bottom: 14px; }
+    .btn-send-broadcast { width: 100%; height: 44px; background-color: #ef4444; color: #ffffff; border: none; border-radius: 8px; font-family: inherit; font-size: 13.5px; font-weight: 800; letter-spacing: 0.4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-send-broadcast:hover { background-color: #dc2626; }
+    .template-item { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; background-color: #f9fafb; margin-bottom: 8px; cursor: pointer; }
+    .template-item:hover { border-color: #12497C; background-color: #eff6ff; }
+    .template-item strong { display: block; font-size: 12px; color: #12497C; margin-bottom: 2px; }
+    .template-item small { font-size: 11px; color: #4b5563; }
+    .recent-sms-item { padding: 9px 10px; border-bottom: 1px solid #f3f4f6; font-size: 12px; }
+
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .elevation-split, .broadcast-grid { grid-template-columns: 1fr; }
+      .map-floating-panel { display: none; }
+      .map-top-search { left: 16px; right: 16px; width: auto; }
+      .map-bottom-toolbar, .map-toolbar-popover { left: 50%; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="sidebar-upper">
+      <div class="sidebar-top">
+        <div class="sidebar-brand" id="sidebarLogoExpand" title="Click to Expand Sidebar">
+          <div class="sidebar-logo">LOGO</div>
+          <div class="sidebar-brand-text">
+            <h1>JUANMAP</h1>
+            <small>BDRRM COMMAND CENTER</small>
+          </div>
+        </div>
+        <button type="button" class="btn-toggle-sidebar" id="btnToggleSidebar" title="Collapse Sidebar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="16 15 13 12 16 9"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="sidebar-nav-btn active" data-view="viewLiveMap" title="Live GIS Map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span class="nav-label">Live GIS Map</span>
+        </button>
+
+        <button type="button" class="sidebar-nav-btn" data-view="viewTicketLogs" title="SOS Ticket Logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          <span class="nav-label">SOS Ticket Logs</span>
+        </button>
+
+        <button type="button" class="sidebar-nav-btn" data-view="viewElevationZones" title="Elevation Zones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span class="nav-label">Elevation Zones</span>
+        </button>
+
+        <button type="button" class="sidebar-nav-btn" data-view="viewSmsBroadcast" title="SMS Broadcasts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">SMS Broadcasts</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="admin-profile" id="sidebarFooterExpand" title="Click to Expand Sidebar">
+        <div class="admin-avatar">LOGO</div>
+        <div class="admin-profile-meta">
+          <strong id="adminNameLabel">JAY-AR SABALBERO</strong>
+          <small>Admin</small>
+        </div>
+      </div>
+      <a href="../index.html" class="btn-admin-logout" id="btnAdminLogout" title="Sign Out">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <section class="view-section map-view-section active" id="viewLiveMap">
+      <div class="map-top-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="mapQuickSearch" placeholder="Search SOS ID, Name, Street...">
+      </div>
+
+      <div class="map-floating-panel" id="floatingActiveCards"></div>
+      <div id="adminLiveMap"></div>
+
+      <!-- Interactive Toolbar Popover -->
+      <div class="map-toolbar-popover" id="mapToolbarPopover">
+        <!-- 1. Info & Map Legend -->
+        <div id="popInfo" style="display:none;">
+          <div class="popover-header">
+            <strong>Map Legend &amp; Guide</strong>
+            <button type="button" class="popover-close-btn" onclick="closeMapPopover()">&times;</button>
+          </div>
+          <div class="legend-row"><span class="legend-swatch" style="background:#ef4444;"></span><strong>Critical SOS Pin:</strong> Trapped / rising floodwater</div>
+          <div class="legend-row"><span class="legend-swatch" style="background:#f97316;"></span><strong>Need Relief Pin:</strong> Stranded / medical &amp; food aid</div>
+          <div class="legend-row"><span class="legend-swatch" style="background:#22c55e;"></span><strong>Safe Staging:</strong> Brgy. Hall &amp; ValMaSci</div>
+          <div style="margin-top:8px; padding-top:8px; border-top:1px solid #e5e7eb; font-size:11px; color:#4b5563;">
+            <strong>Auto-Triage Order:</strong> Ranked automatically by DEM elevation, distress level, and PWD/Senior/Infant flags.
+          </div>
+        </div>
+
+        <!-- 2. Filter Active SOS on Map -->
+        <div id="popFilter" style="display:none;">
+          <div class="popover-header">
+            <strong>Filter Active SOS on Map</strong>
+            <button type="button" class="popover-close-btn" onclick="closeMapPopover()">&times;</button>
+          </div>
+          <div class="map-filter-pills" id="mapDistressFilterPills">
+            <button type="button" class="map-filter-chip active" data-distress="all">All Active SOS</button>
+            <button type="button" class="map-filter-chip" data-distress="Critical">Critical Only</button>
+            <button type="button" class="map-filter-chip" data-distress="Need Relief">Need Relief</button>
+            <button type="button" class="map-filter-chip" data-distress="Safe">Safe / Staging</button>
+          </div>
+        </div>
+
+        <!-- 3. DEM Elevation Zones & Covered Streets -->
+        <div id="popLayers" style="display:none;">
+          <div class="popover-header">
+            <strong>Elevation Zones &amp; Covered Areas</strong>
+            <button type="button" class="popover-close-btn" onclick="closeMapPopover()">&times;</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:700; margin-bottom:9px; cursor:pointer;">
+            <input type="checkbox" id="chkToggleLiveZones" checked style="accent-color:#12497C;">
+            Show DEM Zone Overlays on Live Map
+          </label>
+          <div id="liveLayersZoneList"></div>
+        </div>
+
+        <!-- 4. Quick Rescue Dispatch -->
+        <div id="popDispatch" style="display:none;">
+          <div class="popover-header">
+            <strong>Quick Rescue Dispatch</strong>
+            <button type="button" class="popover-close-btn" onclick="closeMapPopover()">&times;</button>
+          </div>
+          <div class="qd-field">
+            <label>Select Active SOS Ticket (Highest Priority First)</label>
+            <select id="quickDispatchTicketSelect"></select>
+          </div>
+          <div class="qd-field">
+            <label>Assign Rescue Unit</label>
+            <select id="quickDispatchTeamSelect">
+              <option value="Boat Team Alpha">Boat Team Alpha (Rubber Boat)</option>
+              <option value="Truck Team Bravo">Truck Team Bravo (6x6 Rescue Truck)</option>
+            </select>
+          </div>
+          <div class="qd-field">
+            <label>Status / Advisory Note to Resident</label>
+            <input type="text" id="quickDispatchNoteInput" value="Rescue team dispatched — en route to your location.">
+          </div>
+          <button type="button" class="btn-qd-submit" id="btnConfirmQuickDispatch">DISPATCH RESCUE TEAM</button>
+        </div>
+      </div>
+
+      <!-- Exact Figma Bottom Toolbar: (i) | Filter | Layers | [Send Dispatch] | - | + | Recenter -->
+      <div class="map-bottom-toolbar">
+        <button type="button" class="toolbar-icon-btn" id="btnMapInfo" title="Map Legend & Guide">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+
+        <button type="button" class="toolbar-icon-btn" id="btnMapFilter" title="Filter Active SOS Type">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span class="filter-active-badge" id="mapFilterDot"></span>
+        </button>
+
+        <button type="button" class="toolbar-icon-btn" id="btnMapLayers" title="DEM Elevation Zones & Covered Streets">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </button>
+
+        <button type="button" class="toolbar-center-dispatch" id="btnQuickDispatch" title="Quick Dispatch Rescue Team">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+
+        <button type="button" class="toolbar-icon-btn" id="btnZoomOut" title="Zoom Out">&minus;</button>
+        <button type="button" class="toolbar-icon-btn" id="btnZoomIn" title="Zoom In">+</button>
+
+        <button type="button" class="toolbar-icon-btn" id="btnRecenterDalandanan" title="Recenter on Brgy. Dalandanan">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="view-section" id="viewTicketLogs">
+      <div class="proto-page-header">
+        <div class="proto-title-group">
+          <button type="button" class="btn-back-map" onclick="switchAdminView('viewLiveMap')">&lsaquo;</button>
+          <h2>SOS Incident Management</h2>
+        </div>
+        <div class="proto-header-actions">
+          <button type="button" class="icon-circle-btn" onclick="document.getElementById('ticketTableSearch').focus()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button type="button" class="icon-circle-btn" title="Active Notifications">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-pill-row">
+        <div class="pill-search-box">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="ticketTableSearch" placeholder="Search Name, Contact...">
+        </div>
+
+        <select class="pill-dropdown" id="filterStatusSelect">
+          <option value="all">All Statuses</option>
+          <option value="Reported">Reported</option>
+          <option value="Processing">Processing</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+
+        <select class="pill-dropdown" id="filterDistressSelect">
+          <option value="all">All Distress Levels</option>
+          <option value="Critical">Critical</option>
+          <option value="Need Relief">Need Relief</option>
+          <option value="Safe">Safe</option>
+        </select>
+
+        <select class="pill-dropdown" id="filterElevationSelect">
+          <option value="all">All Elevation Zones</option>
+          <option value="tier-1">Critical Low-Lying</option>
+          <option value="tier-2">High Vulnerability</option>
+          <option value="tier-3">Moderate</option>
+          <option value="tier-4">Elevated</option>
+        </select>
+
+        <button type="button" class="btn-help-circle" title="Sorted by Weighted Multi-Criteria Score (DEM + Distress + PWD/Senior/Infant). Click '...' on any row to Assign, Reply, or Force Rank 1.">?</button>
+      </div>
+
+      <div class="blue-outline-card">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>SOS Ticket ID</th>
+                <th>Resident</th>
+                <th>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </th>
+                <th>Distress Level</th>
+                <th>Elevation DEM</th>
+                <th>Landmark</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sosManagementTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-section" id="viewElevationZones">
+      <div class="proto-page-header">
+        <div class="proto-title-group">
+          <button type="button" class="btn-back-map" onclick="switchAdminView('viewLiveMap')">&lsaquo;</button>
+          <h2 id="elevationPageTitle">Elevation Zones</h2>
+        </div>
+        <div class="proto-header-actions">
+          <button type="button" class="icon-circle-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button type="button" class="icon-circle-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-tier-1">
+          <small>Tier 1 - Critical (&lt;1.5m ASL)</small>
+          <div class="kpi-num" id="kpiTier1">0</div>
+          <span>ACTIVE SOS</span>
+        </div>
+        <div class="kpi-card kpi-tier-2">
+          <small>Tier 2 - High (1.5m - 2.5m)</small>
+          <div class="kpi-num" id="kpiTier2">0</div>
+          <span>ACTIVE SOS</span>
+        </div>
+        <div class="kpi-card kpi-tier-3">
+          <small>Tier 3 - Moderate (2.5m - 4.0m)</small>
+          <div class="kpi-num" id="kpiTier3">0</div>
+          <span>ACTIVE SOS</span>
+        </div>
+        <div class="kpi-card kpi-tier-4">
+          <small>Tier 4 - Elevated (&gt;4.0m ASL)</small>
+          <div class="kpi-num" id="kpiTier4">0</div>
+          <span>ACTIVE SOS</span>
+        </div>
+      </div>
+
+      <div class="elevation-split">
+        <div class="dem-map-box">
+          <div id="elevationDemMap"></div>
+          <div class="dem-zoom-stack">
+            <button type="button" onclick="demMap.zoomIn()">+</button>
+            <button type="button" onclick="demMap.zoomOut()">&minus;</button>
+          </div>
+        </div>
+
+        <div class="blue-outline-card">
+          <div class="dem-table-title">ELEVATION TIERS &amp; COVERED STREETS</div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Zone Tier</th>
+                  <th>Elevation</th>
+                  <th>Priority Rule</th>
+                  <th>Covered Areas</th>
+                  <th>Active SOS</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="demZonesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-section" id="viewSmsBroadcast">
+      <div class="proto-page-header">
+        <div class="proto-title-group">
+          <button type="button" class="btn-back-map" onclick="switchAdminView('viewLiveMap')">&lsaquo;</button>
+          <h2>SMS Broadcast Alert</h2>
+        </div>
+        <div class="proto-header-actions">
+          <button type="button" class="icon-circle-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button type="button" class="icon-circle-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="broadcast-grid">
+        <div class="card-box">
+          <h3>Compose Broadcast</h3>
+
+          <div class="step-label"><span class="step-circle">1</span> Target Zone</div>
+          <div class="pill-grid-3" id="targetZonePills">
+            <button type="button" class="choice-pill active" data-val="All Dalandanan">All Dalandanan</button>
+            <button type="button" class="choice-pill" data-val="All Zone 1">All Zone 1</button>
+            <button type="button" class="choice-pill" data-val="All Zone 2">All Zone 2</button>
+            <button type="button" class="choice-pill" data-val="All Zone 3">All Zone 3</button>
+            <button type="button" class="choice-pill" data-val="All Zone 4">All Zone 4</button>
+            <button type="button" class="choice-pill" data-val="Active SOS Only">Active SOS Only</button>
+          </div>
+
+          <div class="step-label"><span class="step-circle">2</span> Alert Severity</div>
+          <div class="pill-grid-3" id="severityPills">
+            <button type="button" class="choice-pill" data-val="Advisory">Advisory</button>
+            <button type="button" class="choice-pill" data-val="WARNING">WARNING</button>
+            <button type="button" class="choice-pill active" data-val="Forced Evacuation">Forced Evacuation</button>
+            <button type="button" class="choice-pill" data-val="Rescue Update">Rescue Update</button>
+            <button type="button" class="choice-pill" data-val="All Clear">All Clear</button>
+            <button type="button" class="choice-pill" data-val="Relief Goods">Relief Goods</button>
+          </div>
+
+          <div class="step-label"><span class="step-circle">3</span> Message</div>
+          <textarea class="broadcast-textarea" id="broadcastMsgInput">JUANMAP BDRRM ALERT: Critical water level rising near Tullahan River &amp; Felo 1-2. Evacuate immediately to Dalandanan Brgy. Hall or ValMaSci.</textarea>
+
+          <button type="button" class="btn-send-broadcast" id="btnSendBroadcast">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            SEND MESSAGE
+          </button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="card-box">
+            <h3>Pre-Configured SMS Templates</h3>
+            <div class="template-item" data-zone="All Zone 1" data-sev="Forced Evacuation" data-msg="JUANMAP BDRRM ALERT: Critical water level rising near Tullahan River & Felo 1-2. Evacuate immediately to Dalandanan Brgy. Hall or ValMaSci.">
+              <strong>Mandatory Creekside Evacuation</strong>
+              <small>Forced Evacuation &bull; All Zone 1</small>
+            </div>
+            <div class="template-item" data-zone="Active SOS Only" data-sev="Rescue Update" data-msg="JUANMAP BDRRM UPDATE: All rescue boats are currently deployed on priority calls. Stay on upper floors and keep your line open; your SOS is logged.">
+              <strong>High-Volume Rescue Queue Notice</strong>
+              <small>Rescue Update &bull; Active SOS Only</small>
+            </div>
+            <div class="template-item" data-zone="All Zone 4" data-sev="Relief Goods" data-msg="JUANMAP RELIEF ADVISORY: Food packs and clean drinking water are now available for distribution at Dalandanan Brgy. Hall staging area.">
+              <strong>Relief Goods Distribution</strong>
+              <small>Relief Goods &bull; All Zone 4</small>
+            </div>
+          </div>
+
+          <div class="card-box" style="flex:1;">
+            <h3>Recent Broadcast</h3>
+            <div id="recentBroadcastList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/store.js"></script>
+  <script>
+    var currentUser = JuanMapStore.getCurrentUser();
+    if (currentUser && currentUser.name) {
+      document.getElementById("adminNameLabel").textContent = currentUser.name.toUpperCase();
+    }
+
+    document.getElementById("btnAdminLogout").onclick = function () { JuanMapStore.logout(); };
+
+    var sidebar = document.getElementById("adminSidebar");
+    function toggleSidebarState() {
+      sidebar.classList.toggle("is-collapsed");
+      var isCol = sidebar.classList.contains("is-collapsed");
+      var toggleBtn = document.getElementById("btnToggleSidebar");
+      if (toggleBtn) {
+        toggleBtn.title = isCol ? "Expand Sidebar" : "Collapse Sidebar";
+        toggleBtn.innerHTML = isCol
+          ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="14 9 17 12 14 15"/></svg>'
+          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="16 15 13 12 16 9"/></svg>';
+      }
+      document.getElementById("elevationPageTitle").textContent = isCol
+        ? "Elevation Zones (DEM Settings)"
+        : "Elevation Zones";
+      setTimeout(function () { liveMap.invalidateSize(); demMap.invalidateSize(); }, 250);
+    }
+
+    document.getElementById("btnToggleSidebar").addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleSidebarState();
+    });
+
+    document.getElementById("sidebarLogoExpand").addEventListener("click", function (e) {
+      if (sidebar.classList.contains("is-collapsed")) { e.stopPropagation(); toggleSidebarState(); }
+    });
+
+    document.getElementById("sidebarFooterExpand").addEventListener("click", function (e) {
+      if (sidebar.classList.contains("is-collapsed")) { e.stopPropagation(); toggleSidebarState(); }
+    });
+
+    sidebar.addEventListener("click", function (e) {
+      if (!sidebar.classList.contains("is-collapsed")) return;
+      if (e.target.closest("button, a, #sidebarLogoExpand, #sidebarFooterExpand")) return;
+      toggleSidebarState();
+    });
+
+    var navBtns = document.querySelectorAll(".sidebar-nav-btn");
+    var viewSections = document.querySelectorAll(".view-section");
+
+    function switchAdminView(targetId) {
+      for (var j = 0; j < navBtns.length; j++) {
+        navBtns[j].classList.toggle("active", navBtns[j].getAttribute("data-view") === targetId);
+      }
+      for (var k = 0; k < viewSections.length; k++) {
+        viewSections[k].classList.toggle("active", viewSections[k].id === targetId);
+      }
+      setTimeout(function () { liveMap.invalidateSize(); demMap.invalidateSize(); }, 80);
+    }
+
+    for (var i = 0; i < navBtns.length; i++) {
+      navBtns[i].onclick = function () { switchAdminView(this.getAttribute("data-view")); };
+    }
+
+    var demZones = [
+      { id: "DEM-01", tierLabel: "Zone 1 (Critical)", elev: "0.3m - 1.49m", priority: "Rank 1 (Immediate)", covered: "Tullahan Riverbank, Felo 1-2", tierKey: "tier-1", color: "#ef4444", coords: [[14.6960, 120.9718], [14.6965, 120.9758], [14.6942, 120.9756], [14.6944, 120.9716]] },
+      { id: "DEM-02", tierLabel: "Zone 2 (High)", elev: "1.5m - 2.49m", priority: "Rank 2 (Urgent)", covered: "C. Santiago St., San Simon, E. Esteban St.", tierKey: "tier-2", color: "#f97316", coords: [[14.6982, 120.9715], [14.6985, 120.9760], [14.6960, 120.9758], [14.6960, 120.9718]] },
+      { id: "DEM-03", tierLabel: "Zone 3 (Moderate)", elev: "2.5m - 3.99m", priority: "Rank 3 (Standard)", covered: "Fortune Village 5 & 6, Feliville, G. Lazaro", tierKey: "tier-3", color: "#2563eb", coords: [[14.7002, 120.9710], [14.7004, 120.9762], [14.6982, 120.9760], [14.6982, 120.9715]] },
+      { id: "DEM-04", tierLabel: "Zone 4 (Elevated)", elev: "4.0m+", priority: "Safe Staging", covered: "McArthur Highway, Brgy. Hall, ValMaSci", tierKey: "tier-4", color: "#35d445", coords: [[14.7032, 120.9695], [14.7035, 120.9762], [14.7002, 120.9762], [14.7002, 120.9695]] }
+    ];
+
+    var liveMap = L.map("adminLiveMap", { zoomControl: false }).setView([14.6978, 120.9742], 15);
+  var brgyDalandananBoundaryCoords = [
+    [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
+    [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
+    [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
+    [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
+  ];
+  L.polygon(brgyDalandananBoundaryCoords, {
+    color: "#12497C", weight: 3, dashArray: "8, 6", fillColor: "#12497C", fillOpacity: 0.04, interactive: false
+  }).addTo(liveMap);
+  L.marker([14.7049, 120.9728], {
+    interactive: false,
+    icon: L.divIcon({
+      className: "",
+      html: "<div style='background:#12497C;color:#ffffff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.2);transform:translate(-50%,-50%);'>BRGY. DALANDANAN BOUNDARY</div>"
+    })
+  }).addTo(liveMap);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(liveMap);
+
+    var liveZonesOverlayGroup = L.layerGroup().addTo(liveMap);
+    var liveZonePolygons = {};
+    for (var lz = 0; lz < demZones.length; lz++) {
+      var ldz = demZones[lz];
+      liveZonePolygons[ldz.id] = L.polygon(ldz.coords, {
+        color: ldz.color,
+        fillColor: ldz.color,
+        fillOpacity: 0.24,
+        weight: 1.5
+      }).bindPopup("<strong>" + ldz.tierLabel + "</strong><br>Elevation: " + ldz.elev + "<br>Under this zone: " + ldz.covered).addTo(liveZonesOverlayGroup);
+    }
+
+    var liveSosPinsLayer = L.layerGroup().addTo(liveMap);
+    var liveMarkersById = {};
+
+    document.getElementById("chkToggleLiveZones").onchange = function () {
+      if (this.checked) liveMap.addLayer(liveZonesOverlayGroup);
+      else liveMap.removeLayer(liveZonesOverlayGroup);
+    };
+
+    function focusLiveZone(zoneId) {
+      if (!document.getElementById("chkToggleLiveZones").checked) {
+        document.getElementById("chkToggleLiveZones").checked = true;
+        liveMap.addLayer(liveZonesOverlayGroup);
+      }
+      if (liveZonePolygons[zoneId]) {
+        liveMap.fitBounds(liveZonePolygons[zoneId].getBounds());
+        liveZonePolygons[zoneId].openPopup();
+      }
+    }
+
+    document.getElementById("btnRecenterDalandanan").onclick = function () { liveMap.setView([14.6978, 120.9742], 15); };
+    document.getElementById("btnZoomIn").onclick = function () { liveMap.zoomIn(); };
+    document.getElementById("btnZoomOut").onclick = function () { liveMap.zoomOut(); };
+
+    /* Bottom Toolbar Popover Controller */
+    var openPopoverKey = "";
+    var popoverBox = document.getElementById("mapToolbarPopover");
+    var popSections = {
+      info: document.getElementById("popInfo"),
+      filter: document.getElementById("popFilter"),
+      layers: document.getElementById("popLayers"),
+      dispatch: document.getElementById("popDispatch")
+    };
+    var toolbarBtns = {
+      info: document.getElementById("btnMapInfo"),
+      filter: document.getElementById("btnMapFilter"),
+      layers: document.getElementById("btnMapLayers"),
+      dispatch: document.getElementById("btnQuickDispatch")
+    };
+
+    function closeMapPopover() {
+      openPopoverKey = "";
+      popoverBox.classList.remove("open");
+      for (var k in popSections) popSections[k].style.display = "none";
+      for (var b in toolbarBtns) {
+        if (b !== "dispatch") toolbarBtns[b].classList.remove("active");
+      }
+    }
+
+    function toggleMapPopover(key) {
+      if (openPopoverKey === key) { closeMapPopover(); return; }
+      closeMapPopover();
+      openPopoverKey = key;
+      popoverBox.classList.add("open");
+      popSections[key].style.display = "block";
+      if (key !== "dispatch" && toolbarBtns[key]) toolbarBtns[key].classList.add("active");
+    }
+
+    toolbarBtns.info.onclick = function () { toggleMapPopover("info"); };
+    toolbarBtns.filter.onclick = function () { toggleMapPopover("filter"); };
+    toolbarBtns.layers.onclick = function () { toggleMapPopover("layers"); };
+    toolbarBtns.dispatch.onclick = function () { toggleMapPopover("dispatch"); };
+
+    var activeMapDistressFilter = "all";
+    var mapFilterChips = document.querySelectorAll("#mapDistressFilterPills .map-filter-chip");
+    for (var fc = 0; fc < mapFilterChips.length; fc++) {
+      mapFilterChips[fc].onclick = function () {
+        for (var x = 0; x < mapFilterChips.length; x++) mapFilterChips[x].classList.remove("active");
+        this.classList.add("active");
+        activeMapDistressFilter = this.getAttribute("data-distress");
+        document.getElementById("mapFilterDot").style.display = (activeMapDistressFilter === "all") ? "none" : "block";
+        refreshAllAdminViews();
+      };
+    }
+
+    document.getElementById("btnConfirmQuickDispatch").onclick = function () {
+      var ticketId = document.getElementById("quickDispatchTicketSelect").value;
+      var teamName = document.getElementById("quickDispatchTeamSelect").value;
+      var noteText = document.getElementById("quickDispatchNoteInput").value.trim();
+      if (!ticketId) return alert("No active SOS ticket selected.");
+
+      JuanMapStore.updateTicketStatus(
+        ticketId,
+        "Reported",
+        "Dispatched to " + teamName + " — awaiting team confirmation.",
+        teamName
+      );
+      if (noteText) JuanMapStore.setAdminNote(ticketId, noteText);
+
+      closeMapPopover();
+      refreshAllAdminViews();
+
+      var mk = liveMarkersById[ticketId];
+      if (mk) { liveMap.setView(mk.getLatLng(), 17); mk.openPopup(); }
+      alert("Dispatched " + teamName + " to " + ticketId + "!");
+    };
+
+    var demMap = L.map("elevationDemMap", { zoomControl: false }).setView([14.6978, 120.9735], 15);
+  L.polygon([
+    [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
+    [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
+    [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
+    [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
+  ], {
+    color: "#12497C", weight: 3, dashArray: "8, 6", fillColor: "#12497C", fillOpacity: 0.04, interactive: false
+  }).addTo(demMap);
+  L.marker([14.7049, 120.9728], {
+    interactive: false,
+    icon: L.divIcon({
+      className: "",
+      html: "<div style='background:#12497C;color:#ffffff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.2);transform:translate(-50%,-50%);'>BRGY. DALANDANAN BOUNDARY</div>"
+    })
+  }).addTo(demMap);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(demMap);
+
+    var demPolygons = {};
+    for (var d = 0; d < demZones.length; d++) {
+      var dz = demZones[d];
+      demPolygons[dz.id] = L.polygon(dz.coords, { color: dz.color, fillColor: dz.color, fillOpacity: 0.42, weight: 1.5 })
+        .bindPopup("<strong>" + dz.tierLabel + "</strong><br>Elevation: " + dz.elev + "<br>Areas: " + dz.covered).addTo(demMap);
+    }
+
+    function editDemCoveredAreas(zoneId) {
+      for (var i = 0; i < demZones.length; i++) {
+        if (demZones[i].id === zoneId) {
+          var updated = prompt("Update Covered Areas for " + demZones[i].tierLabel + ":", demZones[i].covered);
+          if (updated !== null && updated.trim()) { demZones[i].covered = updated.trim(); refreshAllAdminViews(); }
+          break;
+        }
+      }
+    }
+
+    function focusDemPolygon(zoneId) {
+      if (demPolygons[zoneId]) { demMap.fitBounds(demPolygons[zoneId].getBounds()); demPolygons[zoneId].openPopup(); }
+    }
+
+    function assignTeamToTicket(ticketId, teamName) {
+      if (!teamName) JuanMapStore.updateTicketStatus(ticketId, "Reported", "Unassigned by Command Center", "");
+      else JuanMapStore.updateTicketStatus(ticketId, "Reported", "Dispatched to " + teamName + " — awaiting team confirmation.", teamName);
+      refreshAllAdminViews();
+    }
+
+    function promptAdminReply(ticketId) {
+      var tickets = JuanMapStore.getSosTickets();
+      var currentNote = "";
+      for (var i = 0; i < tickets.length; i++) { if (tickets[i].id === ticketId) { currentNote = tickets[i].adminNote || ""; break; } }
+      var reply = prompt("Send Command Center Reply / Advisory to Resident (" + ticketId + "):", currentNote || "All rescue boats are currently deployed; your report is queued—please stay on the upper floor.");
+      if (reply === null) return;
+      JuanMapStore.setAdminNote(ticketId, reply);
+      refreshAllAdminViews();
+    }
+
+    function openRowActionMenu(ticketId) {
+      var choice = prompt(
+        "Manage Ticket " + ticketId + ":\n" +
+        "1 = Assign Boat Team Alpha\n" +
+        "2 = Assign Truck Team Bravo\n" +
+        "3 = Send Reply / Advisory to Resident\n" +
+        "4 = Force Rank 1 (Manual Priority Override)\n" +
+        "5 = Mark Resolved",
+        "1"
+      );
+      if (choice === "1") assignTeamToTicket(ticketId, "Boat Team Alpha");
+      else if (choice === "2") assignTeamToTicket(ticketId, "Truck Team Bravo");
+      else if (choice === "3") promptAdminReply(ticketId);
+      else if (choice === "4") { JuanMapStore.forceManualPriority(ticketId); refreshAllAdminViews(); }
+      else if (choice === "5") { JuanMapStore.updateTicketStatus(ticketId, "Resolved", "Marked resolved by BDRRM Command Center."); refreshAllAdminViews(); }
+    }
+
+    function sortByTriagePriority(a, b) {
+      var pa = Number(a.priorityNum) || 4;
+      var pb = Number(b.priorityNum) || 4;
+      if (pa !== pb) return pa - pb;
+
+      var sa = Number(a.triageScore) || 0;
+      var sb = Number(b.triageScore) || 0;
+      if (sb !== sa) return sb - sa;
+
+      var paxA = Number(a.trappedCount) || 1;
+      var paxB = Number(b.trappedCount) || 1;
+      if (paxB !== paxA) return paxB - paxA;
+
+      return (Number(b.pingCount) || 1) - (Number(a.pingCount) || 1);
+    }
+
+    function refreshAllAdminViews() {
+      var allTickets = JuanMapStore.getSosTickets();
+      var activeTickets = allTickets.filter(function (t) { return t.status === "Reported" || t.status === "Processing"; }).sort(sortByTriagePriority);
+
+      var t1 = 0, t2 = 0, t3 = 0, t4 = 0;
+      for (var k = 0; k < activeTickets.length; k++) {
+        var el = Number(activeTickets[k].elevation) || 1.2;
+        if (el < 1.5) t1++; else if (el < 2.5) t2++; else if (el < 4.0) t3++; else t4++;
+      }
+      document.getElementById("kpiTier1").textContent = t1;
+      document.getElementById("kpiTier2").textContent = t2;
+      document.getElementById("kpiTier3").textContent = t3;
+      document.getElementById("kpiTier4").textContent = t4;
+
+      var tierCounts = { "tier-1": t1, "tier-2": t2, "tier-3": t3, "tier-4": t4 };
+      var demTbody = document.getElementById("demZonesTableBody");
+      var demHtml = "";
+      var liveLayersHtml = "";
+
+      for (var z = 0; z < demZones.length; z++) {
+        var dz = demZones[z];
+        var cnt = tierCounts[dz.tierKey] || 0;
+
+        liveLayersHtml +=
+          "<div class='layer-zone-item' onclick='focusLiveZone(\"" + dz.id + "\")'>" +
+          "  <div class='layer-zone-top'>" +
+          "    <span style='color:" + dz.color + ";'>&#9632; " + dz.tierLabel + " (" + dz.elev + ")</span>" +
+          "    <span>" + cnt + " SOS</span>" +
+          "  </div>" +
+          "  <div class='layer-zone-streets'>Under zone: " + dz.covered + "</div>" +
+          "</div>";
+
+        demHtml +=
+          "<tr>" +
+          "  <td><strong>" + dz.tierLabel + "</strong></td>" +
+          "  <td>" + dz.elev + "</td>" +
+          "  <td>" + dz.priority + "</td>" +
+          "  <td>" + dz.covered + "</td>" +
+          "  <td><strong>" + cnt + " Active</strong></td>" +
+          "  <td><div class='dem-action-icons'>" +
+          "    <button type='button' class='dem-mini-btn' title='Edit Covered Streets' onclick='editDemCoveredAreas(\"" + dz.id + "\")'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/></svg></button>" +
+          "    <button type='button' class='dem-mini-btn' title='Zoom Zone on Map' onclick='focusDemPolygon(\"" + dz.id + "\")'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/></svg></button>" +
+          "  </div></td>" +
+          "</tr>";
+      }
+      demTbody.innerHTML = demHtml;
+      document.getElementById("liveLayersZoneList").innerHTML = liveLayersHtml;
+
+      /* Update Quick Dispatch Select Options */
+      var qdSelect = document.getElementById("quickDispatchTicketSelect");
+      var qdOptionsHtml = "";
+      for (var q = 0; q < activeTickets.length; q++) {
+        var at = activeTickets[q];
+        qdOptionsHtml += "<option value='" + at.id + "'>" + at.id + " • " + at.residentName + " (" + at.triageScore + " pts - " + at.landmark + ")</option>";
+      }
+      qdSelect.innerHTML = qdOptionsHtml || "<option value=''>No active SOS tickets</option>";
+
+      /* Filter Map Pins & Floating Cards by Active Map Distress Filter */
+      var mapFilteredActive = activeTickets.filter(function (tk) {
+        if (activeMapDistressFilter === "all") return true;
+        return tk.distressLevel.toLowerCase() === activeMapDistressFilter.toLowerCase();
+      });
+
+      liveSosPinsLayer.clearLayers();
+      liveMarkersById = {};
+      var floatingHtml = "";
+
+      for (var m = 0; m < mapFilteredActive.length; m++) {
+        var tk = mapFilteredActive[m];
+        var dLower = tk.distressLevel.toLowerCase();
+        var pinColor = dLower === "critical" ? "#ef4444" : (dLower.indexOf("relief") !== -1 ? "#f97316" : "#22c55e");
+        var marker = L.circleMarker([tk.lat, tk.lng], { radius: 10, color: "#ffffff", weight: 2.5, fillColor: pinColor, fillOpacity: 0.95 })
+          .bindPopup("<strong>" + tk.id + " &bull; " + tk.residentName + "</strong><br>" + tk.priorityRank + " (" + tk.triageScore + " pts)<br>" + tk.landmark + "<br>Team: " + (tk.assignedTeam || "Unassigned"))
+          .addTo(liveSosPinsLayer);
+        liveMarkersById[tk.id] = marker;
+
+        if (m < 4) {
+          var pingTag = (tk.pingCount > 1) ? "<span class='ping-pill'>" + tk.pingCount + "x Ping</span>" : "";
+          var vulnText = (tk.specialNeeds && tk.specialNeeds.length) ? " &bull; " + tk.specialNeeds.join(", ") : "";
+          floatingHtml +=
+            "<div class='floating-sos-card'>" +
+            "  <div class='floating-card-top'>" +
+            "    <div><strong>" + tk.id + " &bull; " + tk.residentName + "</strong>" + pingTag + "</div>" +
+            "    <span class='status-pill status-" + tk.status.toLowerCase() + "'>" + tk.status + "</span>" +
+            "  </div>" +
+            "  <div style='color:#374151;'>" + tk.landmark + " (" + tk.trappedCount + " pax" + vulnText + ") &bull; <strong>" + tk.triageScore + " pts</strong></div>" +
+            "  <div class='floating-card-actions'>" +
+            "    <select onchange='assignTeamToTicket(\"" + tk.id + "\", this.value)'>" +
+            "      <option value=''>-- Assign Team --</option>" +
+            "      <option value='Boat Team Alpha'" + (tk.assignedTeam === "Boat Team Alpha" ? " selected" : "") + ">Boat Team Alpha</option>" +
+            "      <option value='Truck Team Bravo'" + (tk.assignedTeam === "Truck Team Bravo" ? " selected" : "") + ">Truck Team Bravo</option>" +
+            "    </select>" +
+            "    <button type='button' onclick='promptAdminReply(\"" + tk.id + "\")'>Reply</button>" +
+            "  </div>" +
+            "</div>";
+        }
+      }
+
+      if (!floatingHtml) {
+        floatingHtml = "<div class='floating-sos-card'><strong>No Matching SOS Pins</strong><div style='color:#4b5563; margin-top:2px;'>No active tickets match the selected map filter.</div></div>";
+      }
+      document.getElementById("floatingActiveCards").innerHTML = floatingHtml;
+
+      var statusFilter = document.getElementById("filterStatusSelect").value;
+      var distressFilter = document.getElementById("filterDistressSelect").value;
+      var elevFilter = document.getElementById("filterElevationSelect").value;
+      var searchQ = document.getElementById("ticketTableSearch").value.trim().toLowerCase();
+
+      var filtered = allTickets.filter(function (item) {
+        var tierObj = JuanMapStore.getElevationTier(item.elevation);
+        var matchStatus = (statusFilter === "all") || (item.status === statusFilter);
+        var matchDistress = (distressFilter === "all") || (item.distressLevel.toLowerCase() === distressFilter.toLowerCase());
+        var matchElev = (elevFilter === "all") || (tierObj.cls === elevFilter);
+        var matchQuery = !searchQ ||
+          item.id.toLowerCase().indexOf(searchQ) !== -1 ||
+          item.residentName.toLowerCase().indexOf(searchQ) !== -1 ||
+          item.contact.toLowerCase().indexOf(searchQ) !== -1 ||
+          item.landmark.toLowerCase().indexOf(searchQ) !== -1;
+        return matchStatus && matchDistress && matchElev && matchQuery;
+      }).sort(sortByTriagePriority);
+
+      var tbody = document.getElementById("sosManagementTableBody");
+      var rowsHtml = "";
+      for (var r = 0; r < filtered.length; r++) {
+        var row = filtered[r];
+        var dLow = row.distressLevel.toLowerCase();
+        var distCls = dLow === "critical" ? "text-critical" : (dLow.indexOf("relief") !== -1 ? "text-relief" : "text-safe");
+        var tierObj = JuanMapStore.getElevationTier(row.elevation);
+        var subMeta = [row.priorityRank];
+        if (row.specialNeeds && row.specialNeeds.length) subMeta.push(row.specialNeeds.join(", "));
+        if (row.assignedTeam) subMeta.push("Team: " + row.assignedTeam);
+        if (row.adminNote) subMeta.push("Reply sent");
+        var pingBadge = (row.pingCount > 1) ? "<span class='ping-pill'>" + row.pingCount + "x Ping</span>" : "";
+        var scoreBadge = "<span class='score-pill'>" + row.triageScore + " pts</span>";
+        var metaLine = "<div style='font-size:10.5px; color:#12497C; margin-top:2px;'>" + subMeta.join(" &bull; ") + "</div>";
+
+        rowsHtml +=
+          "<tr>" +
+          "  <td><strong>" + row.id + "</strong>" + scoreBadge + pingBadge + "</td>" +
+          "  <td>" + row.residentName + metaLine + "</td>" +
+          "  <td>" + row.trappedCount + "</td>" +
+          "  <td><span class='" + distCls + "'>" + row.distressLevel.toUpperCase() + "</span></td>" +
+          "  <td><span class='text-" + tierObj.cls + "'>" + tierObj.tier + "</span></td>" +
+          "  <td>" + row.landmark + "</td>" +
+          "  <td><span class='status-pill status-" + row.status.toLowerCase() + "'>" + row.status.toUpperCase() + "</span></td>" +
+          "  <td><button type='button' class='row-dots-btn' title='Assign, Reply, or Force Rank 1' onclick='openRowActionMenu(\"" + row.id + "\")'>&bull;&bull;&bull;</button></td>" +
+          "</tr>";
+      }
+
+      if (!rowsHtml) rowsHtml = "<tr><td colspan='8' style='text-align:center; color:#6b7280; padding:22px;'>No SOS tickets match the selected filters.</td></tr>";
+      tbody.innerHTML = rowsHtml;
+    }
+
+    document.getElementById("filterStatusSelect").onchange = refreshAllAdminViews;
+    document.getElementById("filterDistressSelect").onchange = refreshAllAdminViews;
+    document.getElementById("filterElevationSelect").onchange = refreshAllAdminViews;
+    document.getElementById("ticketTableSearch").oninput = refreshAllAdminViews;
+
+    document.getElementById("mapQuickSearch").oninput = function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) return;
+      var tickets = JuanMapStore.getSosTickets();
+      for (var i = 0; i < tickets.length; i++) {
+        if (tickets[i].id.toLowerCase().indexOf(q) !== -1 || tickets[i].residentName.toLowerCase().indexOf(q) !== -1 || tickets[i].landmark.toLowerCase().indexOf(q) !== -1) {
+          var mk = liveMarkersById[tickets[i].id];
+          if (mk) { liveMap.setView(mk.getLatLng(), 17); mk.openPopup(); }
+          break;
+        }
+      }
+    };
+
+    var selectedTargetZone = "All Dalandanan";
+    var selectedSeverity = "Forced Evacuation";
+
+    var zonePills = document.querySelectorAll("#targetZonePills .choice-pill");
+    for (var zp = 0; zp < zonePills.length; zp++) {
+      zonePills[zp].onclick = function () {
+        for (var a = 0; a < zonePills.length; a++) zonePills[a].classList.remove("active");
+        this.classList.add("active");
+        selectedTargetZone = this.getAttribute("data-val");
+      };
+    }
+
+    var sevPills = document.querySelectorAll("#severityPills .choice-pill");
+    for (var sp = 0; sp < sevPills.length; sp++) {
+      sevPills[sp].onclick = function () {
+        for (var b = 0; b < sevPills.length; b++) sevPills[b].classList.remove("active");
+        this.classList.add("active");
+        selectedSeverity = this.getAttribute("data-val");
+      };
+    }
+
+    var templates = document.querySelectorAll(".template-item");
+    for (var tp = 0; tp < templates.length; tp++) {
+      templates[tp].onclick = function () {
+        selectedTargetZone = this.getAttribute("data-zone");
+        selectedSeverity = this.getAttribute("data-sev");
+        document.getElementById("broadcastMsgInput").value = this.getAttribute("data-msg");
+        for (var a = 0; a < zonePills.length; a++) zonePills[a].classList.toggle("active", zonePills[a].getAttribute("data-val") === selectedTargetZone);
+        for (var b = 0; b < sevPills.length; b++) sevPills[b].classList.toggle("active", sevPills[b].getAttribute("data-val") === selectedSeverity);
+      };
+    }
+
+    function renderBroadcastHistory() {
+      var logs = JuanMapStore.getBroadcasts();
+      var box = document.getElementById("recentBroadcastList");
+      var html = "";
+      for (var i = 0; i < logs.length; i++) {
+        var item = logs[i];
+        var sevCls = item.severity === "Forced Evacuation" ? "status-reported" : (item.severity === "WARNING" ? "status-processing" : "status-resolved");
+        html +=
+          "<div class='recent-sms-item'>" +
+          "  <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;'><strong>" + item.zone + "</strong><span class='status-pill " + sevCls + "'>" + item.severity + " &bull; " + item.timestamp + "</span></div>" +
+          "  <div style='color:#374151;'>" + item.message + "</div>" +
+          "</div>";
+      }
+      box.innerHTML = html || "<div style='color:#6b7280; font-size:12px;'>No broadcasts sent yet.</div>";
+    }
+
+    document.getElementById("btnSendBroadcast").onclick = function () {
+      var msg = document.getElementById("broadcastMsgInput").value.trim();
+      if (!msg) return alert("Please enter a broadcast message.");
+      JuanMapStore.addBroadcast(selectedTargetZone, selectedSeverity, msg);
+      renderBroadcastHistory();
+      alert("SMS Broadcast dispatched to " + selectedTargetZone + " (" + selectedSeverity + ").");
+    };
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === "juanmap_sos_tickets") refreshAllAdminViews();
+      if (e.key === "juanmap_broadcasts") renderBroadcastHistory();
+    });
+
+    renderBroadcastHistory();
+    refreshAllAdminViews();
+  </script>
+</body>
+</html>
+
+

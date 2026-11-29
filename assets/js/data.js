@@ -1,31 +1,97 @@
-﻿/* assets/js/data.js */
+﻿/* assets/js/data.js - Seeded with Exact Prototype Zones, Streets & Ticket Format */
 var JuanMapDefaultData = {
   users: [
+    {
+      id: "ADM-001",
+      role: "admin",
+      name: "JAY-AR SABALBERO",
+      unit: "BDRRM Command Center",
+      contact: "09170009999",
+      email: "admin@juanmap.ph",
+      password: "password123"
+    },
     {
       id: "USR-001",
       role: "resident",
       name: "Juan Dela Cruz",
       contact: "09178894321",
       email: "juan@email.com",
-      address: "Purok 3, Miranda St., Brgy. Dalandanan",
+      address: "Tullahan Riverbank, Brgy. Dalandanan",
+      password: "password123"
+    },
+    {
+      id: "RSP-001",
+      role: "responder",
+      name: "Boat Team Alpha",
+      unit: "Rescue Boat 01",
+      contact: "09170001111",
+      email: "alpha@juanmap.ph",
+      password: "password123"
+    },
+    {
+      id: "RSP-002",
+      role: "responder",
+      name: "Truck Team Bravo",
+      unit: "6x6 Rescue Truck",
+      contact: "09170002222",
+      email: "bravo@juanmap.ph",
       password: "password123"
     }
   ],
   sosTickets: [
     {
-      id: "SOS-101",
+      id: "SOS-2026-021",
       residentName: "Juan Dela Cruz",
       contact: "09178894321",
-      trappedCount: 4,
+      trappedCount: 8,
       distressLevel: "Critical",
-      landmark: "Purok 3, Miranda St. near red gate",
-      zone: "Brgy. Dalandanan",
+      landmark: "Tullahan Riverbank",
+      zone: "All Zone 1",
       specialNeeds: ["Senior Citizen"],
+      lat: 14.6986,
+      lng: 120.9708,
+      elevation: 0.9,
+      status: "Reported",
+      assignedTeam: "Boat Team Alpha",
+      resolutionNote: "Dispatched to Boat Team Alpha — awaiting confirmation.",
+      adminNote: "Boat Team Alpha is en route to Tullahan Riverbank. Stay on upper floor.",
+      timestamp: "11:45 AM"
+    },
+    {
+      id: "SOS-2026-022",
+      residentName: "Joan Magbanua",
+      contact: "09184459920",
+      trappedCount: 5,
+      distressLevel: "Need Relief",
+      landmark: "E. Esteban St.",
+      zone: "All Zone 2",
+      specialNeeds: ["Infant / Child"],
       lat: 14.6968,
       lng: 120.9725,
-      elevation: 1.3,
+      elevation: 1.8,
       status: "Processing",
-      timestamp: "11:45 AM"
+      assignedTeam: "Truck Team Bravo",
+      resolutionNote: "Confirmed & en route: Truck Team Bravo",
+      adminNote: "",
+      timestamp: "11:50 AM"
+    },
+    {
+      id: "SOS-2026-023",
+      residentName: "Jayson Titum",
+      contact: "09193321104",
+      trappedCount: 2,
+      distressLevel: "Safe",
+      landmark: "Dal. Event Space",
+      zone: "All Zone 3",
+      specialNeeds: [],
+      lat: 14.6976,
+      lng: 120.9750,
+      elevation: 3.1,
+      status: "Resolved",
+      assignedTeam: "Boat Team Alpha",
+      resolutionNote: "Safely evacuated to Dalandanan Brgy. Hall.",
+      adminNote: "Confirmed safe at staging area.",
+      timestamp: "11:30 AM"
     }
   ]
 };

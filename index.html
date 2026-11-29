@@ -3,548 +3,199 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JuanMap - Barangay Dalandanan DRRMO</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <title>JUANMAP - BDRRM Flood Response System</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .auth-shell { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+    .auth-card { width: 100%; max-width: 440px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08); }
+    .auth-hero { background-color: #12497C; color: #ffffff; padding: 22px 24px; text-align: center; border-bottom: 1.5px solid rgba(255,255,255,0.85); }
+    .auth-hero .jm-logo-circle { margin: 0 auto 10px; width: 44px; height: 44px; font-size: 11px; }
+    .auth-hero h1 { font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
+    .auth-hero p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.4px; color: #dbeafe; text-transform: uppercase; margin-top: 3px; }
+    .auth-body { padding: 20px 24px 24px; }
+    .sos-bypass-box { background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px; margin-bottom: 18px; text-align: center; }
+    .sos-bypass-box p { font-size: 12px; color: #7f1d1d; margin-bottom: 8px; font-weight: 600; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background-color: #f3f4f6; padding: 4px; border-radius: 9px; margin-bottom: 16px; }
+    .auth-tab-btn { height: 34px; border: none; border-radius: 7px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 700; color: #4b5563; cursor: pointer; }
+    .auth-tab-btn.active { background-color: #12497C; color: #ffffff; }
+    .quick-demo-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+    .quick-demo-box small { display: block; font-size: 10.5px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+    .demo-role-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .demo-pill-btn { height: 32px; border-radius: 999px; border: 1px solid #9ca3af; background-color: #ffffff; color: #12497C; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .demo-pill-btn:hover { background-color: #12497C; color: #ffffff; border-color: #12497C; }
+    .auth-alert { display: none; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    #loginMapBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: #dce6f1;
+    }
+    #loginMapTint {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(18, 73, 124, 0.14) 0%, rgba(15, 23, 42, 0.44) 100%);
+      backdrop-filter: blur(1.5px);
+      -webkit-backdrop-filter: blur(1.5px);
+    }
+    body > *:not(#loginMapBackdrop):not(#loginMapTint):not(script):not(style) {
+      position: relative;
+      z-index: 10;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28) !important;
+    }
+  </style>
 </head>
 <body>
+  <div id="loginMapBackdrop"></div>
+  <div id="loginMapTint"></div>
+  <div class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-hero">
+        <div class="jm-logo-circle">LOGO</div>
+        <h1>JUANMAP</h1>
+        <p>BDRRM Command Center &amp; Flood SOS Portal</p>
+      </div>
 
-  <div id="bgMap"></div>
-  <div class="map-overlay"></div>
-
-  <header id="sharedTopHeader"></header>
-
-  <main class="center-wrapper">
-
-    <div class="sos-quick-bar" id="guestSosBanner">
-      <button type="button" class="btn-sos" id="btnGuestSOS">
-        <div class="sos-btn-text">
-          <strong>REQUEST EMERGENCY RESCUE (SOS)</strong>
-          <small>Trapped in floodwater? Click here — no login or account needed.</small>
+      <div class="auth-body">
+        <div class="sos-bypass-box">
+          <p>Trapped or in immediate danger? No account required.</p>
+          <a href="residents/sos-portal.html" class="jm-btn jm-btn-red" style="width:100%;">REPORT EMERGENCY SOS NOW</a>
         </div>
-        <span class="sos-arrow">&rarr;</span>
-      </button>
-    </div>
 
-    <div class="modal-stage">
-      <div class="flip-card" id="authFlipCard">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab-btn active" id="tabSignIn">Sign In</button>
+          <button type="button" class="auth-tab-btn" id="tabSignUp">Resident Sign Up</button>
+        </div>
 
-        <!-- FRONT FACE: Sign In -->
-        <section class="card-face card-front">
-          <div>
-            <h2>Sign In</h2>
-            <p class="subtitle">Barangay Dalandanan Flood Rescue Portal</p>
+        <div class="auth-alert" id="authErrorBox"></div>
 
-            <form id="loginForm">
-              <div class="form-group">
-                <label>Email or Mobile Number</label>
-                <input type="text" id="emailInput" required placeholder="0917-889-4321 or juan@email.com">
-              </div>
-
-              <div class="form-group">
-                <label>Password</label>
-                <input type="password" id="passwordInput" required placeholder="Enter password">
-              </div>
-
-              <p class="error-msg" id="loginError"></p>
-
-              <button type="submit" class="btn-primary">Sign In</button>
-            </form>
+        <form id="signInForm">
+          <div class="jm-form-group">
+            <label>Email or Mobile Number</label>
+            <input type="text" class="jm-input" id="loginIdentifier" placeholder="admin@juanmap.ph or 09178894321" required>
           </div>
-
-          <div class="toggle-link">
-            Don't have an account? <a id="showRegister">Sign Up</a>
+          <div class="jm-form-group">
+            <label>Password</label>
+            <input type="password" class="jm-input" id="loginPassword" placeholder="Enter password" required>
           </div>
-        </section>
+          <button type="submit" class="jm-btn jm-btn-navy" style="width:100%; margin-top:4px;">Sign In to Portal</button>
 
-        <!-- BACK FACE: Emergency SOS Form / My Reports List / Sign Up -->
-        <section class="card-face card-back">
-
-          <!-- 1. GUEST EMERGENCY SOS FORM -->
-          <div id="sosFormView" class="hidden">
-            <div>
-              <h2 class="sos-heading">Emergency Flood SOS</h2>
-              <p class="subtitle">Essential rescue details only — no account required.</p>
-
-              <div id="sosAlreadyOpenNotice" class="sos-active-notice hidden">
-                Emergency SOS form is already open below. Fill in your details and click Send.
-              </div>
-
-              <form id="quickSosForm">
-                <input type="hidden" id="sosLat" value="14.6972">
-                <input type="hidden" id="sosLng" value="120.9735">
-
-                <div class="form-row">
-                  <div class="form-group">
-                    <label>Full Name *</label>
-                    <input type="text" id="sosName" required placeholder="Juan Dela Cruz">
-                  </div>
-
-                  <div class="form-group">
-                    <label>Mobile Number *</label>
-                    <input type="tel" id="sosContact" inputmode="tel" maxlength="16" required placeholder="0917-555-4321">
-                  </div>
-                </div>
-
-                <div class="form-row">
-                  <div class="form-group">
-                    <label>People Trapped *</label>
-                    <input type="number" id="sosCount" min="1" value="1" required>
-                  </div>
-
-                  <div class="form-group">
-                    <label>Flood Severity *</label>
-                    <select id="sosDistress" required>
-                      <option value="Critical">Critical (Waist/Chest deep)</option>
-                      <option value="Relief">Relief (Need evacuation/aid)</option>
-                      <option value="Safe">Safe (Monitoring only)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="gps-status-bar">
-                  <span id="quickGpsText">GPS: Detecting your location...</span>
-                  <button type="button" id="btnRefreshQuickGps">Refresh GPS</button>
-                </div>
-
-                <div class="form-group">
-                  <label id="sosLandmarkLabel">Exact Address / Landmark *</label>
-                  <input type="text" id="sosLandmark" required placeholder="e.g. Purok 3, Miranda St. near red gate">
-                </div>
-
-                <div class="form-group">
-                  <label>Special Needs (Optional)</label>
-                  <div class="quick-tags">
-                    <label><input type="checkbox" name="sosNeeds" value="Senior Citizen"> Senior</label>
-                    <label><input type="checkbox" name="sosNeeds" value="Infant / Child"> Child</label>
-                    <label><input type="checkbox" name="sosNeeds" value="PWD / Bedridden"> PWD</label>
-                    <label><input type="checkbox" name="sosNeeds" value="Pregnant"> Pregnant</label>
-                  </div>
-                </div>
-
-                <p class="error-msg" id="sosFormError"></p>
-
-                <button type="submit" class="btn-sos-submit">Send SOS Rescue Request</button>
-              </form>
-            </div>
-
-            <div class="toggle-link">
-              <a id="sosViewMyReportsLink">My Reports</a> &bull; <a id="sosBackToLogin">Back to Sign In</a>
+          <div class="quick-demo-box">
+            <small>One-Click Role Autofill (Password: password123)</small>
+            <div class="demo-role-pills">
+              <button type="button" class="demo-pill-btn" onclick="fillRole('admin@juanmap.ph')">Admin</button>
+              <button type="button" class="demo-pill-btn" onclick="fillRole('alpha@juanmap.ph')">Responder</button>
+              <button type="button" class="demo-pill-btn" onclick="fillRole('09178894321')">Resident</button>
             </div>
           </div>
+        </form>
 
-          <!-- 2. MY REPORTS LIST -->
-          <div id="myReportsView" class="hidden">
-            <div>
-              <h2>My SOS Reports</h2>
-              <p class="subtitle">Saved copies of your submitted reports &amp; current progress.</p>
-
-              <div id="guestReportsContainer" style="max-height: 360px; overflow-y: auto;"></div>
-            </div>
-
-            <div class="toggle-link">
-              <a id="btnSendAnotherSos">Send Emergency SOS</a> &bull; <a id="reportsBackToLogin">Back to Sign In</a>
-            </div>
+        <form id="signUpForm" style="display:none;">
+          <div class="jm-form-group">
+            <label>Full Name</label>
+            <input type="text" class="jm-input" id="regName" placeholder="Juan Dela Cruz" required>
           </div>
-
-          <!-- 3. SIGN UP / CREATE ACCOUNT FORM -->
-          <div id="registerBackContent">
-            <div>
-              <h2>Create Account</h2>
-              <p class="subtitle">Pre-register your household details</p>
-
-              <form id="registerForm">
-                <div class="form-group">
-                  <label>Full Name</label>
-                  <input type="text" id="regName" required placeholder="Juan Dela Cruz">
-                </div>
-
-                <div class="form-row">
-                  <div class="form-group">
-                    <label>Mobile Number</label>
-                    <input type="tel" id="regContact" inputmode="tel" maxlength="16" required placeholder="0917-123-4567">
-                  </div>
-
-                  <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" id="regEmail" required placeholder="juan@email.com">
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label>Home Address / Landmark</label>
-                  <input type="text" id="regAddress" required placeholder="Purok 3, Miranda St.">
-                </div>
-
-                <div class="form-group">
-                  <label>Password</label>
-                  <input type="password" id="regPassword" required placeholder="Create a password">
-                </div>
-
-                <p class="error-msg" id="regError"></p>
-
-                <button type="submit" class="btn-primary">Sign Up</button>
-              </form>
-            </div>
-
-            <div class="toggle-link">
-              Already have an account? <a id="showLogin">Sign In</a>
-            </div>
+          <div class="jm-form-group">
+            <label>Mobile Number (PH Format)</label>
+            <input type="tel" class="jm-input" id="regContact" placeholder="09171234567" required>
           </div>
-
-        </section>
-
+          <div class="jm-form-group">
+            <label>Email Address (Optional)</label>
+            <input type="email" class="jm-input" id="regEmail" placeholder="juan@email.com">
+          </div>
+          <div class="jm-form-group">
+            <label>Home Address / Landmark in Brgy. Dalandanan</label>
+            <input type="text" class="jm-input" id="regAddress" placeholder="Tullahan Riverbank, Brgy. Dalandanan" required>
+          </div>
+          <div class="jm-form-group">
+            <label>Create Password</label>
+            <input type="password" class="jm-input" id="regPassword" placeholder="Create password" required>
+          </div>
+          <button type="submit" class="jm-btn jm-btn-navy" style="width:100%; margin-top:4px;">Create Resident Account</button>
+        </form>
       </div>
     </div>
+  </div>
 
-  </main>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/store.js"></script>
-  <script src="assets/js/resident-layout.js"></script>
   <script>
-    var flipCard = document.getElementById("authFlipCard");
-    var sosFormView = document.getElementById("sosFormView");
-    var myReportsView = document.getElementById("myReportsView");
-    var registerBack = document.getElementById("registerBackContent");
+    var tabSignIn = document.getElementById("tabSignIn");
+    var tabSignUp = document.getElementById("tabSignUp");
+    var signInForm = document.getElementById("signInForm");
+    var signUpForm = document.getElementById("signUpForm");
+    var errorBox = document.getElementById("authErrorBox");
 
-    function syncCardHeight() {
-      var activeFace = flipCard.classList.contains("is-flipped")
-        ? document.querySelector(".card-back")
-        : document.querySelector(".card-front");
-      if (activeFace) flipCard.style.height = activeFace.offsetHeight + "px";
-    }
+    function showAuthError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
+    tabSignIn.onclick = function () { tabSignIn.classList.add("active"); tabSignUp.classList.remove("active"); signInForm.style.display = "block"; signUpForm.style.display = "none"; errorBox.style.display = "none"; };
+    tabSignUp.onclick = function () { tabSignUp.classList.add("active"); tabSignIn.classList.remove("active"); signUpForm.style.display = "block"; signInForm.style.display = "none"; errorBox.style.display = "none"; };
+    function fillRole(id) { document.getElementById("loginIdentifier").value = id; document.getElementById("loginPassword").value = "password123"; }
 
-    function setBackContent(viewToShow) {
-      sosFormView.classList.add("hidden");
-      myReportsView.classList.add("hidden");
-      registerBack.classList.add("hidden");
-      viewToShow.classList.remove("hidden");
-    }
-
-    function flipToBackView(viewToShow, navKey, onReady) {
-      var b = document.getElementById("guestSosBanner");
-      if (b) b.classList.add("hidden");
-
-      if (flipCard.classList.contains("is-flipped")) {
-        flipCard.classList.remove("is-flipped");
-        setTimeout(function () {
-          setBackContent(viewToShow);
-          if (typeof onReady === "function") onReady();
-          flipCard.classList.add("is-flipped");
-          JuanMapLayout.setNavActive(navKey);
-          syncCardHeight();
-        }, 260);
-      } else {
-        setBackContent(viewToShow);
-        if (typeof onReady === "function") onReady();
-        flipCard.classList.add("is-flipped");
-        JuanMapLayout.setNavActive(navKey);
-        syncCardHeight();
-      }
-    }
-
-    function flipToSignIn() {
-      var b = document.getElementById("guestSosBanner");
-      if (b) b.classList.remove("hidden");
-      flipCard.classList.remove("is-flipped");
-      JuanMapLayout.setNavActive("signin");
-      syncCardHeight();
-    }
-
-    function validateAndFormatPHMobile(rawInput) {
-      var cleaned = (rawInput || "").replace(/[\s\-()]/g, "");
-      if (/^\+639\d{9}$/.test(cleaned)) return { valid: true, formatted: "0" + cleaned.slice(3) };
-      if (/^639\d{9}$/.test(cleaned)) return { valid: true, formatted: "0" + cleaned.slice(2) };
-      if (/^09\d{9}$/.test(cleaned)) return { valid: true, formatted: cleaned };
-      return { valid: false, message: "Please enter a valid 11-digit PH mobile number (e.g. 0917-555-4321)." };
-    }
-
-    function captureQuickGPS() {
-      var gpsText = document.getElementById("quickGpsText");
-      var landmarkInput = document.getElementById("sosLandmark");
-      var landmarkLabel = document.getElementById("sosLandmarkLabel");
-      gpsText.textContent = "GPS: Detecting your location...";
-
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          function (position) {
-            var lat = position.coords.latitude.toFixed(4);
-            var lng = position.coords.longitude.toFixed(4);
-            document.getElementById("sosLat").value = lat;
-            document.getElementById("sosLng").value = lng;
-            gpsText.textContent = "GPS Locked: " + lat + ", " + lng;
-            landmarkInput.required = false;
-            landmarkLabel.textContent = "Address / Landmark (Optional — GPS Locked)";
-            landmarkInput.placeholder = "Optional: floor, gate color, or landmark";
-          },
-          function () {
-            var fallbackLat = (14.6972 + (Math.random() - 0.5) * 0.003).toFixed(4);
-            var fallbackLng = (120.9735 + (Math.random() - 0.5) * 0.003).toFixed(4);
-            document.getElementById("sosLat").value = fallbackLat;
-            document.getElementById("sosLng").value = fallbackLng;
-            gpsText.textContent = "GPS Unavailable — Enter address below";
-            landmarkInput.required = true;
-            landmarkLabel.textContent = "Exact Address / Landmark * (Required)";
-            landmarkInput.placeholder = "e.g. Purok 3, Miranda St. near red gate";
-          },
-          { enableHighAccuracy: true, timeout: 7000 }
-        );
-      } else {
-        gpsText.textContent = "GPS Unsupported — Enter address below";
-        landmarkInput.required = true;
-        landmarkLabel.textContent = "Exact Address / Landmark * (Required)";
-      }
-    }
-
-    document.getElementById("btnRefreshQuickGps").onclick = captureQuickGPS;
-
-    function buildProgressBarHtml(status) {
-      if (status === "Cancelled") {
-        return '<div class="cancelled-note">Report withdrawn before responder dispatch (kept in log for DRRMO audit).</div>';
-      }
-      var s1 = "progress-step active", s2 = "progress-step", s3 = "progress-step";
-      if (status === "Resolved") {
-        s1 = "progress-step done"; s2 = "progress-step done"; s3 = "progress-step done";
-      } else if (status === "Processing") {
-        s1 = "progress-step done"; s2 = "progress-step active";
-      }
-      return (
-        '<div class="progress-flow">' +
-        '  <div class="' + s1 + '">Reported</div>' +
-        '  <span class="progress-arrow">&rarr;</span>' +
-        '  <div class="' + s2 + '">Processing</div>' +
-        '  <span class="progress-arrow">&rarr;</span>' +
-        '  <div class="' + s3 + '">Resolved</div>' +
-        '</div>'
-      );
-    }
-
-    function renderGuestMyReports() {
-      var reports = JuanMapStore.getMyReports();
-      var container = document.getElementById("guestReportsContainer");
-      var actionLink = document.getElementById("btnSendAnotherSos");
-
-      if (reports.length === 0) {
-        if (actionLink) actionLink.textContent = "Send Emergency SOS";
-        container.innerHTML =
-          '<div class="safety-advisory-box">' +
-          '  <strong>No SOS reports submitted on this device yet.</strong>' +
-          '  Click "Send Emergency SOS" below if you need flood rescue assistance.' +
-          '</div>';
-        syncCardHeight();
-        return;
-      }
-
-      if (actionLink) actionLink.textContent = "Submit Another SOS";
-
-      var html = "";
-      for (var i = 0; i < reports.length; i++) {
-        var r = reports[i];
-        var needsText = (r.specialNeeds && r.specialNeeds.length > 0) ? r.specialNeeds.join(", ") : "None";
-        var noteHtml = r.resolutionNote ? '<div><strong>Note:</strong> ' + r.resolutionNote + '</div>' : "";
-
-        var actionsHtml = "";
-        if (r.status === "Reported") {
-          actionsHtml =
-            '<div class="report-action-row">' +
-            '  <button type="button" class="btn-safe-mark" onclick="markGuestReportSafe(\'' + r.id + '\')">I Am Now Safe</button>' +
-            '  <button type="button" class="btn-cancel-report" onclick="cancelGuestReport(\'' + r.id + '\')">Cancel Report</button>' +
-            '</div>';
-        } else if (r.status === "Processing") {
-          actionsHtml =
-            '<div class="dispatch-lock-note">Responder dispatch is in progress. Cancel is disabled; tap "I Am Now Safe" if already evacuated.</div>' +
-            '<button type="button" class="btn-safe-mark" onclick="markGuestReportSafe(\'' + r.id + '\')">I Am Now Safe (Mark as Resolved)</button>';
-        }
-
-        html +=
-          '<div class="report-copy-card">' +
-          '  <div class="report-copy-header">' +
-          '    <span class="report-time-label">Reported &bull; ' + r.timestamp + '</span>' +
-          '    <span class="status-pill-badge ' + r.status.toLowerCase() + '">' + r.status + '</span>' +
-          '  </div>' +
-          buildProgressBarHtml(r.status) +
-          '  <div class="status-detail-list">' +
-          '    <div><strong>Name:</strong> ' + r.residentName + ' (' + r.contact + ')</div>' +
-          '    <div><strong>Location:</strong> ' + r.landmark + '</div>' +
-          '    <div><strong>People Trapped:</strong> ' + r.trappedCount + ' &bull; ' + r.distressLevel + '</div>' +
-          '    <div><strong>Special Needs:</strong> ' + needsText + '</div>' +
-          noteHtml +
-          '  </div>' +
-          actionsHtml +
-          '</div>';
-      }
-
-      html +=
-        '<div class="hotline-bar">' +
-        '  <span><strong>Brgy. DRRMO Hotline:</strong> (02) 8292-1405</span>' +
-        '  <a href="tel:0282921405">Call Post</a>' +
-        '</div>' +
-        '<div class="status-actions">' +
-        '  <button type="button" class="btn-secondary" onclick="renderGuestMyReports()">Refresh Progress</button>' +
-        '  <a href="residents/hazard-map.html" class="btn-secondary">View Hazard Map</a>' +
-        '</div>';
-
-      container.innerHTML = html;
-      syncCardHeight();
-    }
-
-    function markGuestReportSafe(reportId) {
-      if (!confirm("Confirm that you and your household are now in a safe location?")) return;
-      JuanMapStore.updateTicketStatus(reportId, "Resolved", "Marked Safe by Resident");
-      renderGuestMyReports();
-    }
-
-    function cancelGuestReport(reportId) {
-      if (!confirm("Cancel this SOS report? Only cancel if submitted by mistake or rescue is no longer needed.")) return;
-      JuanMapStore.updateTicketStatus(reportId, "Cancelled", "Cancelled by Resident");
-      renderGuestMyReports();
-    }
-
-    function openGuestSosCard() {
-      var notice = document.getElementById("sosAlreadyOpenNotice");
-      var isAlreadyOnSosForm = flipCard.classList.contains("is-flipped") && !sosFormView.classList.contains("hidden");
-      if (isAlreadyOnSosForm) {
-        notice.classList.remove("hidden");
-        document.getElementById("sosName").focus();
-        syncCardHeight();
-        return;
-      }
-      notice.classList.add("hidden");
-      JuanMapStore.logout();
-      flipToBackView(sosFormView, "sos", function () {
-        captureQuickGPS();
-      });
-    }
-
-    function openGuestReportsCard() {
-      flipToBackView(myReportsView, "reports", function () {
-        renderGuestMyReports();
-      });
-    }
-
-    JuanMapLayout.init({
-      rootPath: "",
-      activePage: "signin",
-      onSosClick: openGuestSosCard,
-      onReportsClick: openGuestReportsCard,
-      onSignInClick: flipToSignIn
-    });
-
-    document.getElementById("btnGuestSOS").onclick = openGuestSosCard;
-    document.getElementById("sosViewMyReportsLink").onclick = openGuestReportsCard;
-
-    window.addEventListener("load", function () {
-      if (window.location.search.indexOf("sos=1") !== -1) openGuestSosCard();
-      else syncCardHeight();
-    });
-    window.addEventListener("resize", syncCardHeight);
-
-    document.getElementById("quickSosForm").onsubmit = function (event) {
-      event.preventDefault();
-      var errorEl = document.getElementById("sosFormError");
-      var phoneCheck = validateAndFormatPHMobile(document.getElementById("sosContact").value.trim());
-      if (!phoneCheck.valid) {
-        errorEl.textContent = phoneCheck.message;
-        document.getElementById("sosContact").focus();
-        syncCardHeight();
-        return;
-      }
-      errorEl.textContent = "";
-
-      var selectedNeeds = [];
-      var checkboxes = document.querySelectorAll('input[name="sosNeeds"]:checked');
-      for (var i = 0; i < checkboxes.length; i++) selectedNeeds.push(checkboxes[i].value);
-
-      var latVal = Number(document.getElementById("sosLat").value) || 14.6972;
-      var lngVal = Number(document.getElementById("sosLng").value) || 120.9735;
-      var manualLandmark = document.getElementById("sosLandmark").value.trim() || ("Pinned via Device GPS (" + latVal + ", " + lngVal + ")");
-
-      JuanMapStore.addSosTicket({
-        residentName: document.getElementById("sosName").value.trim(),
-        contact: phoneCheck.formatted,
-        trappedCount: Number(document.getElementById("sosCount").value),
-        distressLevel: document.getElementById("sosDistress").value,
-        landmark: manualLandmark,
-        specialNeeds: selectedNeeds,
-        lat: latVal,
-        lng: lngVal,
-        elevation: 1.4
-      });
-
-      document.getElementById("quickSosForm").reset();
-      openGuestReportsCard();
+    signInForm.onsubmit = function (e) {
+      e.preventDefault();
+      var res = JuanMapStore.login(document.getElementById("loginIdentifier").value, document.getElementById("loginPassword").value);
+      if (!res.success) return showAuthError(res.message);
+      if (res.user.role === "admin") window.location.href = "admin/dashboard.html";
+      else if (res.user.role === "responder") window.location.href = "responders/dispatch.html";
+      else window.location.href = "residents/sos-portal.html";
     };
 
-    document.getElementById("btnSendAnotherSos").onclick = function () {
-      document.getElementById("quickSosForm").reset();
-      document.getElementById("sosFormError").textContent = "";
-      document.getElementById("sosAlreadyOpenNotice").classList.add("hidden");
-      flipToBackView(sosFormView, "sos", function () {
-        captureQuickGPS();
-      });
-    };
-
-    document.getElementById("showRegister").onclick = function () {
-      document.getElementById("regError").textContent = "";
-      flipToBackView(registerBack, "signin");
-    };
-
-    document.getElementById("showLogin").onclick = flipToSignIn;
-    document.getElementById("sosBackToLogin").onclick = flipToSignIn;
-    document.getElementById("reportsBackToLogin").onclick = flipToSignIn;
-
-    window.addEventListener("storage", function (e) {
-      if (e.key === "juanmap_sos_tickets" && !myReportsView.classList.contains("hidden")) {
-        renderGuestMyReports();
-      }
-    });
-
-    document.getElementById("loginForm").onsubmit = function (event) {
-      event.preventDefault();
-      var identifier = document.getElementById("emailInput").value.trim();
-      var password = document.getElementById("passwordInput").value.trim();
-      var errorText = document.getElementById("loginError");
-      if (!identifier.includes("@")) {
-        var normalizedPhone = validateAndFormatPHMobile(identifier);
-        if (normalizedPhone.valid) identifier = normalizedPhone.formatted;
-      }
-      var result = JuanMapStore.login(identifier, password);
-      if (result.success) {
-        errorText.textContent = "";
-        window.location.href = "residents/sos-portal.html";
-      } else {
-        errorText.textContent = result.message;
-        syncCardHeight();
-      }
-    };
-
-    document.getElementById("registerForm").onsubmit = function (event) {
-      event.preventDefault();
-      var errorText = document.getElementById("regError");
-      var phoneCheck = validateAndFormatPHMobile(document.getElementById("regContact").value.trim());
-      if (!phoneCheck.valid) {
-        errorText.textContent = phoneCheck.message;
-        document.getElementById("regContact").focus();
-        syncCardHeight();
-        return;
-      }
-      var result = JuanMapStore.registerResident({
+    signUpForm.onsubmit = function (e) {
+      e.preventDefault();
+      var res = JuanMapStore.registerResident({
         name: document.getElementById("regName").value.trim(),
-        contact: phoneCheck.formatted,
+        contact: document.getElementById("regContact").value.trim(),
         email: document.getElementById("regEmail").value.trim(),
         address: document.getElementById("regAddress").value.trim(),
-        password: document.getElementById("regPassword").value.trim()
+        password: document.getElementById("regPassword").value
       });
-      if (result.success) {
-        errorText.textContent = "";
-        window.location.href = "residents/sos-portal.html";
-      } else {
-        errorText.textContent = result.message;
-        syncCardHeight();
-      }
+      if (!res.success) return showAuthError(res.message);
+      window.location.href = "residents/sos-portal.html";
     };
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function () {
+      if (typeof L === "undefined" || !document.getElementById("loginMapBackdrop")) return;
+      var bgMap = L.map("loginMapBackdrop", {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false
+      }).setView([14.6978, 120.9742], 15);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(bgMap);
+
+      var dalandananCoords = [
+        [14.7048, 120.9742], [14.7025, 120.9755], [14.6995, 120.9768],
+        [14.6962, 120.9780], [14.6932, 120.9790], [14.6934, 120.9762],
+        [14.6942, 120.9730], [14.6954, 120.9702], [14.6972, 120.9678],
+        [14.7002, 120.9682], [14.7030, 120.9695], [14.7046, 120.9715]
+      ];
+
+      L.polygon(dalandananCoords, {
+        color: "#12497C",
+        weight: 2.5,
+        dashArray: "8, 6",
+        fillColor: "#12497C",
+        fillOpacity: 0.06,
+        interactive: false
+      }).addTo(bgMap);
+
+      L.circle([14.6965, 120.9722], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 170, interactive: false }).addTo(bgMap);
+      L.circle([14.6986, 120.9708], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 185, interactive: false }).addTo(bgMap);
+      L.circle([14.6975, 120.9752], { color: "#f97316", fillColor: "#f97316", fillOpacity: 0.16, weight: 1, radius: 150, interactive: false }).addTo(bgMap);
+    })();
   </script>
 </body>
 </html>
+
