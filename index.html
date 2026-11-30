@@ -8,8 +8,8 @@
   <style>
     body { min-height: 100vh; display: flex; flex-direction: column; }
     .auth-shell { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-    .auth-card { width: 100%; max-width: 440px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08); }
-    .auth-hero { background-color: #12497C; color: #ffffff; padding: 22px 24px; text-align: center; border-bottom: 1.5px solid rgba(255,255,255,0.85); }
+    .auth-card { width: 100%; max-width: 440px; background-color: #ffffff; border: none; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08); }
+    .auth-hero { background-color: #12497C; color: #ffffff; padding: 22px 24px; text-align: center; border-bottom: none; }
     .auth-hero .jm-logo-circle { margin: 0 auto 10px; width: 44px; height: 44px; font-size: 11px; }
     .auth-hero h1 { font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
     .auth-hero p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.4px; color: #dbeafe; text-transform: uppercase; margin-top: 3px; }
@@ -21,7 +21,7 @@
     .auth-tab-btn.active { background-color: #12497C; color: #ffffff; }
     .quick-demo-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
     .quick-demo-box small { display: block; font-size: 10.5px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
-    .demo-role-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .demo-role-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .demo-pill-btn { height: 32px; border-radius: 999px; border: 1px solid #9ca3af; background-color: #ffffff; color: #12497C; font-size: 11.5px; font-weight: 700; cursor: pointer; }
     .demo-pill-btn:hover { background-color: #12497C; color: #ffffff; border-color: #12497C; }
     .auth-alert { display: none; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
@@ -78,7 +78,7 @@
         <form id="signInForm">
           <div class="jm-form-group">
             <label>Email or Mobile Number</label>
-            <input type="text" class="jm-input" id="loginIdentifier" placeholder="admin@juanmap.ph or 09178894321" required>
+            <input type="text" class="jm-input" id="loginIdentifier" placeholder="alpha@juanmap.ph or 09178894321" required>
           </div>
           <div class="jm-form-group">
             <label>Password</label>
@@ -89,7 +89,6 @@
           <div class="quick-demo-box">
             <small>One-Click Role Autofill (Password: password123)</small>
             <div class="demo-role-pills">
-              <button type="button" class="demo-pill-btn" onclick="fillRole('admin@juanmap.ph')">Admin</button>
               <button type="button" class="demo-pill-btn" onclick="fillRole('alpha@juanmap.ph')">Responder</button>
               <button type="button" class="demo-pill-btn" onclick="fillRole('09178894321')">Resident</button>
             </div>
@@ -103,7 +102,7 @@
           </div>
           <div class="jm-form-group">
             <label>Mobile Number (PH Format)</label>
-            <input type="tel" class="jm-input" id="regContact" placeholder="09171234567" required>
+            <input type="tel" class="jm-input" id="regContact" maxlength="16" placeholder="(+63) 9171234567" required>
           </div>
           <div class="jm-form-group">
             <label>Email Address (Optional)</label>
@@ -141,8 +140,11 @@
       e.preventDefault();
       var res = JuanMapStore.login(document.getElementById("loginIdentifier").value, document.getElementById("loginPassword").value);
       if (!res.success) return showAuthError(res.message);
-      if (res.user.role === "admin") window.location.href = "admin/dashboard.html";
-      else if (res.user.role === "responder") window.location.href = "responders/dispatch.html";
+      if (res.user.role === "admin") {
+        JuanMapStore.logout();
+        return showAuthError("Administrator login is not available on this page.");
+      }
+      if (res.user.role === "responder") window.location.href = "responders/dispatch.html";
       else window.location.href = "residents/sos-portal.html";
     };
 

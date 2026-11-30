@@ -1,5 +1,14 @@
 /* assets/js/map.js - Barangay Dalandanan, Valenzuela City GIS Boundary, Mask & DEM Zones (OSM Relation 8075923) */
 var JuanMapGIS = (function () {
+  if (typeof document !== "undefined" && document.head && !document.getElementById("juanmap-cursor-style")) {
+    var cursorStyle = document.createElement("style");
+    cursorStyle.id = "juanmap-cursor-style";
+    cursorStyle.textContent =
+      ".leaflet-grab { cursor: default; }\n" +
+      ".leaflet-grab:active, .leaflet-dragging .leaflet-grab { cursor: -webkit-grabbing; cursor: grabbing; }";
+    document.head.appendChild(cursorStyle);
+  }
+
   var DALANDANAN_CENTER = [14.7049, 120.9612];
   var DALANDANAN_BOUNDS = [
     [14.696907, 120.951549],
@@ -451,16 +460,6 @@ var JuanMapGIS = (function () {
       fillOpacity: opts.boundaryFillOpacity !== undefined ? opts.boundaryFillOpacity : 0.04,
       interactive: false
     }).addTo(map);
-
-    if (opts.showBoundaryBadge !== false) {
-      L.marker([14.7135, 120.9535], {
-        interactive: false,
-        icon: L.divIcon({
-          className: "",
-          html: "<div style='background:#12497C;color:#ffffff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.2);transform:translate(-50%,-50%);'>BRGY. DALANDANAN BOUNDARY</div>"
-        })
-      }).addTo(map);
-    }
 
     map.fitBounds(boundaryLayer.getBounds(), { padding: opts.fitPadding || [18, 18] });
 

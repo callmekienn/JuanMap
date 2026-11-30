@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUANMAP - BDRRM Admin Portal</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .auth-shell { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+    .auth-card { width: 100%; max-width: 420px; background-color: #ffffff; border: none; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08); }
+    .auth-hero { background-color: #12497C; color: #ffffff; padding: 22px 24px; text-align: center; border-bottom: none; }
+    .auth-hero .jm-logo-circle { margin: 0 auto 10px; width: 44px; height: 44px; font-size: 11px; }
+    .auth-hero h1 { font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
+    .auth-hero p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.4px; color: #dbeafe; text-transform: uppercase; margin-top: 3px; }
+    .auth-body { padding: 22px 24px 24px; }
+    .admin-badge { display: inline-block; background-color: #eff6ff; color: #12497C; border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 16px; }
+    .quick-demo-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+    .quick-demo-box small { display: block; font-size: 10.5px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+    .demo-pill-btn { width: 100%; height: 32px; border-radius: 999px; border: 1px solid #9ca3af; background-color: #ffffff; color: #12497C; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .demo-pill-btn:hover { background-color: #12497C; color: #ffffff; border-color: #12497C; }
+    .auth-alert { display: none; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+    .back-link { display: block; text-align: center; margin-top: 14px; font-size: 12px; font-weight: 600; color: #6b7280; text-decoration: none; }
+    .back-link:hover { color: #12497C; text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    #loginMapBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: #dce6f1;
+    }
+    #loginMapTint {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(18, 73, 124, 0.14) 0%, rgba(15, 23, 42, 0.44) 100%);
+      backdrop-filter: blur(1.5px);
+      -webkit-backdrop-filter: blur(1.5px);
+    }
+    body > *:not(#loginMapBackdrop):not(#loginMapTint):not(script):not(style) {
+      position: relative;
+      z-index: 10;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28) !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="loginMapBackdrop"></div>
+  <div id="loginMapTint"></div>
+  <div class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-hero">
+        <div class="jm-logo-circle">LOGO</div>
+        <h1>JUANMAP</h1>
+        <p>BDRRM Command Center &bull; Admin Access</p>
+      </div>
+
+      <div class="auth-body">
+        <div style="text-align:center;">
+          <span class="admin-badge">Authorized BDRRM Personnel Only</span>
+        </div>
+
+        <div class="auth-alert" id="authErrorBox"></div>
+
+        <form id="adminSignInForm">
+          <div class="jm-form-group">
+            <label>Admin Email or Mobile Number</label>
+            <input type="text" class="jm-input" id="loginIdentifier" placeholder="admin@juanmap.ph" required>
+          </div>
+          <div class="jm-form-group">
+            <label>Password</label>
+            <input type="password" class="jm-input" id="loginPassword" placeholder="Enter admin password" required>
+          </div>
+          <button type="submit" class="jm-btn jm-btn-navy" style="width:100%; margin-top:4px;">Sign In to Command Center</button>
+
+          <div class="quick-demo-box">
+            <small>Demo Autofill (Password: password123)</small>
+            <button type="button" class="demo-pill-btn" onclick="fillAdminDemo()">Autofill Admin Credentials</button>
+          </div>
+        </form>
+
+        <a href="index.html" class="back-link">&larr; Return to Public &amp; Responder Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script>
+    var currentUser = JuanMapStore.getCurrentUser();
+    if (currentUser && currentUser.role === "admin") {
+      window.location.href = "admin/dashboard.html";
+    }
+
+    var adminSignInForm = document.getElementById("adminSignInForm");
+    var errorBox = document.getElementById("authErrorBox");
+
+    function showAuthError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function fillAdminDemo() {
+      document.getElementById("loginIdentifier").value = "admin@juanmap.ph";
+      document.getElementById("loginPassword").value = "password123";
+    }
+
+    adminSignInForm.onsubmit = function (e) {
+      e.preventDefault();
+      errorBox.style.display = "none";
+      var res = JuanMapStore.login(
+        document.getElementById("loginIdentifier").value,
+        document.getElementById("loginPassword").value
+      );
+      if (!res.success) return showAuthError(res.message);
+      if (res.user.role !== "admin") {
+        JuanMapStore.logout();
+        return showAuthError("Access denied. This portal is restricted to BDRRM Administrators.");
+      }
+      window.location.href = "admin/dashboard.html";
+    };
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/js/map.js"></script>
+  <script>
+    (function () {
+      if (typeof L === "undefined" || typeof JuanMapGIS === "undefined" || !document.getElementById("loginMapBackdrop")) return;
+      var gis = JuanMapGIS.createDalandananMap("loginMapBackdrop", {
+        zoomControl: false,
+        attributionControl: false,
+        interactive: false,
+        showBoundaryBadge: false,
+        boundaryWeight: 2.5,
+        boundaryFillOpacity: 0.06,
+        maskOpacity: 0.32
+      });
+      var bgMap = gis.map;
+
+      L.circle([14.70156, 120.95794], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 170, interactive: false }).addTo(bgMap);
+      L.circle([14.69941, 120.96508], { color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.18, weight: 1, radius: 185, interactive: false }).addTo(bgMap);
+      L.circle([14.71000, 120.95383], { color: "#f97316", fillColor: "#f97316", fillOpacity: 0.16, weight: 1, radius: 150, interactive: false }).addTo(bgMap);
+    })();
+  </script>
+</body>
+</html>

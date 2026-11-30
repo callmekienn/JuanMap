@@ -111,9 +111,14 @@ var JuanMapDEM = (function () {
     };
   }
 
-  var cachedDataUrl = null;
-  function renderDataUrl() {
-    if (cachedDataUrl) return cachedDataUrl;
+  var cachedDataUrls = {};
+  function renderDataUrl(enabledTiers) {
+    var t1 = !enabledTiers || enabledTiers["tier-1"] !== false;
+    var t2 = !enabledTiers || enabledTiers["tier-2"] !== false;
+    var t3 = !enabledTiers || enabledTiers["tier-3"] !== false;
+    var t4 = !enabledTiers || enabledTiers["tier-4"] !== false;
+    var cacheKey = (t1 ? "1" : "0") + (t2 ? "1" : "0") + (t3 ? "1" : "0") + (t4 ? "1" : "0");
+    if (cachedDataUrls[cacheKey]) return cachedDataUrls[cacheKey];
     var g = getGrid();
     var canvas = document.createElement("canvas");
     canvas.width = COLS;
@@ -132,6 +137,15 @@ var JuanMapDEM = (function () {
           continue;
         }
         var elev = dm / 10;
+        var showCell =
+          (elev < 3.0 && t1) ||
+          (elev >= 3.0 && elev < 4.2 && t2) ||
+          (elev >= 4.2 && elev < 6.0 && t3) ||
+          (elev >= 6.0 && t4);
+        if (!showCell) {
+          d[p] = 0; d[p + 1] = 0; d[p + 2] = 0; d[p + 3] = 0;
+          continue;
+        }
         // Subtle hillshade contrast from East/South neighbors (NOAH-style terrain relief)
         var eRight = (c + 1 < COLS && g[idx + 1]) ? g[idx + 1] / 10 : elev;
         var eDown = (r + 1 < ROWS && g[idx + COLS]) ? g[idx + COLS] / 10 : elev;
@@ -154,13 +168,13 @@ var JuanMapDEM = (function () {
       }
     }
     ctx.putImageData(img, 0, 0);
-    cachedDataUrl = canvas.toDataURL("image/png");
-    return cachedDataUrl;
+    cachedDataUrls[cacheKey] = canvas.toDataURL("image/png");
+    return cachedDataUrls[cacheKey];
   }
 
   function createLeafletOverlay(options) {
     var opts = options || {};
-    var url = renderDataUrl();
+    var url = renderDataUrl(opts.tiers);
     return L.imageOverlay(url, [[MIN_LAT, MIN_LNG], [MAX_LAT, MAX_LNG]], {
       opacity: opts.opacity !== undefined ? opts.opacity : 0.68,
       interactive: false,
@@ -193,6 +207,7 @@ var JuanMapDEM = (function () {
     getElevationAt: getElevationAt,
     classifyRisk: classifyRisk,
     inspectAt: inspectAt,
+    renderDataUrl: renderDataUrl,
     createLeafletOverlay: createLeafletOverlay,
     getCoverageStats: getCoverageStats
   };

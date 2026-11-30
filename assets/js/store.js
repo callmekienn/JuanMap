@@ -5,6 +5,7 @@ var JuanMapStore = (function () {
   var MY_REPORTS_KEY = "juanmap_my_report_ids";
   var SESSION_KEY = "juanmap_current_user";
   var BROADCASTS_KEY = "juanmap_broadcasts";
+  var FLEETS_KEY = "juanmap_rescue_fleets";
 
   function normalizePhone(raw) {
     var cleaned = (raw || "").replace(/[\s\-()]/g, "");
@@ -12,6 +13,91 @@ var JuanMapStore = (function () {
     if (/^639\d{9}$/.test(cleaned)) return "0" + cleaned.slice(2);
     if (/^09\d{9}$/.test(cleaned)) return cleaned;
     return raw ? raw.trim() : "";
+  }
+
+  function isValidPHMobile(raw) {
+    return /^09\d{9}$/.test(normalizePhone(raw));
+  }
+
+  function extractPHSubscriberDigits(sub) {
+    var s = (sub || "").replace(/\D/g, "");
+    while (s.length > 0 && s[0] === "0") s = s.slice(1);
+    while (s.length > 0 && s[0] !== "9") s = s.slice(1);
+    return s.slice(0, 10);
+  }
+
+  function formatPHPhoneInput(raw, isDeleting) {
+    var str = String(raw || "");
+    if (!str.trim()) return "";
+
+    if (isDeleting && /^\(\+?6?3?\)?$/.test(str.trim())) {
+      return "";
+    }
+
+    var digits = str.replace(/\D/g, "");
+    if (!digits) return "";
+
+    if (str.indexOf("(+63)") === 0 || digits.indexOf("63") === 0) {
+      var rest = digits.slice(2);
+      if (rest.length === 0) {
+        if (isDeleting && str.length < 6) return "";
+        return "(+63) ";
+      }
+      return "(+63) " + extractPHSubscriberDigits(rest);
+    }
+
+    if (digits[0] === "0") {
+      var afterZero = digits.slice(1);
+      if (afterZero.length === 0) return "(+63) ";
+      return "(+63) " + extractPHSubscriberDigits(afterZero);
+    }
+
+    if (digits[0] === "9") {
+      return "(+63) " + digits.slice(0, 10);
+    }
+
+    var sub = extractPHSubscriberDigits(digits);
+    return sub ? "(+63) " + sub : "";
+  }
+
+  function formatPHPhoneDisplay(raw) {
+    var norm = normalizePhone(raw);
+    if (/^09\d{9}$/.test(norm)) return "(+63) " + norm.slice(1);
+    return formatPHPhoneInput(raw, false);
+  }
+
+  function attachPHPhoneMask(el) {
+    if (!el || el._jmPhoneBound) return;
+    el._jmPhoneBound = true;
+    el.setAttribute("maxlength", "16");
+    el.setAttribute("inputmode", "tel");
+    if (el.value) {
+      var initial = formatPHPhoneDisplay(el.value);
+      if (initial) el.value = initial;
+    }
+    el.addEventListener("input", function (e) {
+      var isDel = Boolean(e && e.inputType && e.inputType.indexOf("delete") === 0);
+      var formatted = formatPHPhoneInput(el.value, isDel);
+      if (el.value !== formatted) {
+        el.value = formatted;
+      }
+    });
+  }
+
+  function bindGlobalPHPhoneInputs() {
+    if (typeof document === "undefined") return;
+    var nodes = document.querySelectorAll('input[type="tel"], input[data-ph-phone="true"], #regContact, #resPhoneInput, #fleetModalContactInput');
+    for (var i = 0; i < nodes.length; i++) {
+      attachPHPhoneMask(nodes[i]);
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindGlobalPHPhoneInputs);
+    } else {
+      setTimeout(bindGlobalPHPhoneInputs, 0);
+    }
   }
 
   function normalizeStatus(rawStatus) {
@@ -150,6 +236,35 @@ var JuanMapStore = (function () {
           }
         ]));
       }
+
+      if (!localStorage.getItem(FLEETS_KEY)) {
+        localStorage.setItem(FLEETS_KEY, JSON.stringify([
+          {
+            id: "FLT-001",
+            name: "Boat Team Alpha",
+            unit: "Rescue Boat 01",
+            vehicleType: "Rubber Boat",
+            capacity: 8,
+            contact: "09170001111",
+            base: "Dalandanan Barangay Hall",
+            depthRating: "Zone 1 - Critical (< 3.0m ASL)",
+            status: "Available",
+            isDefault: true
+          },
+          {
+            id: "FLT-002",
+            name: "Truck Team Bravo",
+            unit: "6x6 Rescue Truck",
+            vehicleType: "6x6 Rescue Truck",
+            capacity: 16,
+            contact: "09170002222",
+            base: "Dalandanan Barangay Hall",
+            depthRating: "Zone 2 - High (3.0m - 4.1m ASL)",
+            status: "Available",
+            isDefault: true
+          }
+        ]));
+      }
     } catch (e) {}
   }
 
@@ -157,6 +272,107 @@ var JuanMapStore = (function () {
 
   function getUsers() {
     try { return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function saveUsers(list) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(list));
+  }
+
+  function addUser(payload) {
+    var users = getUsers();
+    var role = (payload.role || "resident").toLowerCase();
+    var name = (payload.name || "").trim();
+    var normPhone = normalizePhone(payload.contact || "");
+    var cleanEmail = (payload.email || "").trim().toLowerCase();
+
+    if (!name) return { success: false, message: "Full name is required." };
+    if (normPhone && !isValidPHMobile(normPhone)) {
+      return { success: false, message: "Please enter a valid Philippine mobile number (e.g. (+63) 9171234567)." };
+    }
+    for (var i = 0; i < users.length; i++) {
+      if (normPhone && normalizePhone(users[i].contact) === normPhone) {
+        return { success: false, message: "This mobile number is already registered to another account." };
+      }
+      if (cleanEmail && (users[i].email || "").toLowerCase() === cleanEmail) {
+        return { success: false, message: "This email address is already registered to another account." };
+      }
+    }
+
+    var prefix = role === "admin" ? "ADM-" : (role === "responder" ? "RSP-" : "USR-");
+    var nextNum = users.length + 1;
+    var genId = prefix + String(nextNum).padStart(3, "0");
+    while (users.some(function (u) { return u.id === genId; })) {
+      nextNum++;
+      genId = prefix + String(nextNum).padStart(3, "0");
+    }
+
+    var item = {
+      id: genId,
+      role: role,
+      name: name,
+      contact: normPhone,
+      email: cleanEmail,
+      status: payload.status || "Active",
+      password: (payload.password || "").trim() || "password123"
+    };
+    if (role === "resident") {
+      item.address = (payload.detail || payload.address || "Brgy. Dalandanan, Valenzuela City").trim();
+    } else {
+      item.unit = (payload.detail || payload.unit || "BDRRM Unit").trim();
+    }
+
+    users.push(item);
+    saveUsers(users);
+    return { success: true, user: item };
+  }
+
+  function updateUser(userId, patch) {
+    var users = getUsers();
+    var normPhone = patch.contact !== undefined ? normalizePhone(patch.contact) : null;
+    var cleanEmail = patch.email !== undefined ? (patch.email || "").trim().toLowerCase() : null;
+
+    if (normPhone !== null && normPhone && !isValidPHMobile(normPhone)) {
+      return { success: false, message: "Please enter a valid Philippine mobile number (e.g. (+63) 9171234567)." };
+    }
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === userId) continue;
+      if (normPhone && normalizePhone(users[i].contact) === normPhone) {
+        return { success: false, message: "This mobile number is already registered to another account." };
+      }
+      if (cleanEmail && (users[i].email || "").toLowerCase() === cleanEmail) {
+        return { success: false, message: "This email address is already registered to another account." };
+      }
+    }
+
+    var updated = null;
+    for (var j = 0; j < users.length; j++) {
+      if (users[j].id === userId) {
+        if (patch.role !== undefined) users[j].role = patch.role.toLowerCase();
+        if (patch.name !== undefined && patch.name.trim()) users[j].name = patch.name.trim();
+        if (normPhone !== null) users[j].contact = normPhone;
+        if (cleanEmail !== null) users[j].email = cleanEmail;
+        if (patch.status !== undefined) users[j].status = patch.status;
+        if (patch.password !== undefined && patch.password.trim()) users[j].password = patch.password.trim();
+        if (patch.detail !== undefined) {
+          if (users[j].role === "resident") {
+            users[j].address = patch.detail.trim();
+            delete users[j].unit;
+          } else {
+            users[j].unit = patch.detail.trim();
+            delete users[j].address;
+          }
+        }
+        updated = users[j];
+        break;
+      }
+    }
+    saveUsers(users);
+    return { success: true, user: updated };
+  }
+
+  function removeUser(userId) {
+    var users = getUsers().filter(function (u) { return u.id !== userId; });
+    saveUsers(users);
   }
 
   function getSosTickets() {
@@ -325,13 +541,46 @@ var JuanMapStore = (function () {
 
   function forceManualPriority(ticketId) {
     var list = getSosTickets();
+    var maxOverrideTs = 0;
+    for (var m = 0; m < list.length; m++) {
+      var ts = Number(list[m].manualOverrideAt) || 0;
+      if (ts > maxOverrideTs) maxOverrideTs = ts;
+    }
+    var nextOverrideTs = Math.max(Date.now(), maxOverrideTs + 1);
+
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ticketId) {
+        if (!list[i].manualOverride) {
+          list[i].preOverrideDistress = list[i].distressLevel;
+        }
+        list[i].distressLevel = "Critical";
         list[i].manualOverride = true;
+        list[i].manualOverrideAt = nextOverrideTs;
         list[i].triageScore = 100;
         list[i].priorityNum = 1;
         list[i].priorityRank = "Rank 1 (Admin Override)";
-        list[i].resolutionNote = "Escalated to Rank 1 (100 pts) by BDRRM Command Center.";
+        list[i].resolutionNote = "Escalated to Top 1 (Critical • 100 pts) by BDRRM Command Center.";
+        list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+    saveSosTickets(list);
+  }
+
+  function clearManualPriority(ticketId) {
+    var list = getSosTickets();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ticketId) {
+        list[i].manualOverride = false;
+        delete list[i].manualOverrideAt;
+        if (list[i].preOverrideDistress) {
+          list[i].distressLevel = list[i].preOverrideDistress;
+          delete list[i].preOverrideDistress;
+        }
+        var triage = computeTriageScore(list[i].elevation, list[i].distressLevel, list[i].specialNeeds, false);
+        list[i].triageScore = triage.score;
+        list[i].priorityNum = triage.rankNum;
+        list[i].priorityRank = triage.label;
+        list[i].resolutionNote = "Priority override cleared — restored to automatic triage (" + triage.score + " pts • " + triage.label + ").";
         list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
     }
@@ -351,6 +600,62 @@ var JuanMapStore = (function () {
 
   function getBroadcasts() {
     try { return JSON.parse(localStorage.getItem(BROADCASTS_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function getFleets() {
+    try { return JSON.parse(localStorage.getItem(FLEETS_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function saveFleets(list) {
+    localStorage.setItem(FLEETS_KEY, JSON.stringify(list));
+  }
+
+  function addFleet(payload) {
+    var list = getFleets();
+    var nextNum = list.length + 1;
+    var genId = "FLT-" + String(nextNum).padStart(3, "0");
+    while (list.some(function (f) { return f.id === genId; })) {
+      nextNum++;
+      genId = "FLT-" + String(nextNum).padStart(3, "0");
+    }
+    var item = {
+      id: genId,
+      name: (payload.name || "Rescue Team").trim(),
+      unit: (payload.unit || "Rescue Unit").trim(),
+      vehicleType: payload.vehicleType || "Rubber Boat",
+      capacity: Math.max(1, Number(payload.capacity) || 6),
+      contact: normalizePhone(payload.contact || ""),
+      base: (payload.base || "Dalandanan Barangay Hall").trim(),
+      depthRating: (payload.depthRating || "All Flood Zones").trim(),
+      status: payload.status || "Available",
+      isDefault: false
+    };
+    list.push(item);
+    saveFleets(list);
+    return item;
+  }
+
+  function updateFleet(fleetId, patch) {
+    var list = getFleets();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === fleetId) {
+        if (patch.name !== undefined) list[i].name = patch.name.trim();
+        if (patch.unit !== undefined) list[i].unit = patch.unit.trim();
+        if (patch.vehicleType !== undefined) list[i].vehicleType = patch.vehicleType;
+        if (patch.capacity !== undefined) list[i].capacity = Math.max(1, Number(patch.capacity) || 6);
+        if (patch.contact !== undefined) list[i].contact = normalizePhone(patch.contact);
+        if (patch.base !== undefined) list[i].base = patch.base.trim();
+        if (patch.depthRating !== undefined) list[i].depthRating = patch.depthRating.trim();
+        if (patch.status !== undefined) list[i].status = patch.status;
+        break;
+      }
+    }
+    saveFleets(list);
+  }
+
+  function removeFleet(fleetId) {
+    var list = getFleets().filter(function (f) { return f.id !== fleetId; });
+    saveFleets(list);
   }
 
   function addBroadcast(zone, severity, message) {
@@ -401,6 +706,9 @@ var JuanMapStore = (function () {
       var uPhone = normalizePhone(u.contact);
 
       if ((cleanId && uEmail === cleanId) || (normPhone && uPhone === normPhone)) {
+        if (u.status === "Inactive") {
+          return { success: false, message: "This account is currently deactivated. Please contact an administrator." };
+        }
         if (u.password === password || password === "1234") {
           localStorage.setItem(SESSION_KEY, JSON.stringify(u));
           return { success: true, user: u };
@@ -415,6 +723,10 @@ var JuanMapStore = (function () {
     var users = getUsers();
     var normPhone = normalizePhone(data.contact);
     var cleanEmail = (data.email || "").trim().toLowerCase();
+
+    if (!isValidPHMobile(normPhone)) {
+      return { success: false, message: "Please enter a valid Philippine mobile number (e.g. (+63) 9171234567)." };
+    }
 
     for (var i = 0; i < users.length; i++) {
       if (normalizePhone(users[i].contact) === normPhone) {
@@ -447,18 +759,30 @@ var JuanMapStore = (function () {
 
   return {
     normalizePhone: normalizePhone,
+    isValidPHMobile: isValidPHMobile,
+    formatPHPhoneInput: formatPHPhoneInput,
+    formatPHPhoneDisplay: formatPHPhoneDisplay,
+    attachPHPhoneMask: attachPHPhoneMask,
     normalizeStatus: normalizeStatus,
     getDistanceMeters: getDistanceMeters,
     getElevationTier: getElevationTier,
     computeTriageScore: computeTriageScore,
     getUsers: getUsers,
+    addUser: addUser,
+    updateUser: updateUser,
+    removeUser: removeUser,
     getSosTickets: getSosTickets,
     addSosTicket: addSosTicket,
     updateTicketStatus: updateTicketStatus,
     forceManualPriority: forceManualPriority,
+    clearManualPriority: clearManualPriority,
     setAdminNote: setAdminNote,
     getBroadcasts: getBroadcasts,
     addBroadcast: addBroadcast,
+    getFleets: getFleets,
+    addFleet: addFleet,
+    updateFleet: updateFleet,
+    removeFleet: removeFleet,
     getCurrentUser: getCurrentUser,
     getMyReports: getMyReports,
     login: login,
