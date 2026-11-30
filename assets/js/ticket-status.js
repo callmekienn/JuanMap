@@ -1,5 +1,9 @@
 /* assets/js/ticket-status.js */
 /* Bulletproof Shared PH Mobile Validator, Storage Sync & Live SOS Ticket Renderer */
+/* Plain-English Summary:
+ * Checks that Philippine mobile numbers are valid (09XXXXXXXXX or +639XXXXXXXXX) and keeps
+ * SOS ticket lists synchronized across browser tabs using localStorage.
+ */
 
 var JuanMapTicketStatus = (function () {
   var STORAGE_KEY = "juanmap_sos_tickets";

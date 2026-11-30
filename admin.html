@@ -88,9 +88,11 @@
     </div>
   </div>
 
+  <!-- Load shared sample data and browser storage helpers -->
   <script src="assets/js/data.js"></script>
   <script src="assets/js/store.js"></script>
   <script>
+    // If an admin is already signed in, take them straight to the Admin Dashboard
     var currentUser = JuanMapStore.getCurrentUser();
     if (currentUser && currentUser.role === "admin") {
       window.location.href = "admin/dashboard.html";
@@ -99,16 +101,19 @@
     var adminSignInForm = document.getElementById("adminSignInForm");
     var errorBox = document.getElementById("authErrorBox");
 
+    // Show a red alert box if login fails
     function showAuthError(msg) {
       errorBox.textContent = msg;
       errorBox.style.display = "block";
     }
 
+    // Fills in the sample admin email and password for quick testing
     function fillAdminDemo() {
       document.getElementById("loginIdentifier").value = "admin@juanmap.ph";
       document.getElementById("loginPassword").value = "password123";
     }
 
+    // Verify admin credentials and open the Command Center Dashboard
     adminSignInForm.onsubmit = function (e) {
       e.preventDefault();
       errorBox.style.display = "none";

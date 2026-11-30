@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JUANMAP - BDRRM Flood Response System</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <!-- Page Layout Styles: Colors, spacing, and card appearance for the public sign-in screen -->
   <style>
     body { min-height: 100vh; display: flex; flex-direction: column; }
     .auth-shell { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
@@ -27,6 +28,7 @@
     .auth-alert { display: none; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
   </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <!-- Page Layout Styles: Colors, spacing, and card appearance for the public sign-in screen -->
   <style>
     #loginMapBackdrop {
       position: fixed;
@@ -52,9 +54,11 @@
   </style>
 </head>
 <body>
+  <!-- Background Map: Shows a faded map of Barangay Dalandanan behind the login box -->
   <div id="loginMapBackdrop"></div>
   <div id="loginMapTint"></div>
   <div class="auth-shell">
+    <!-- Main Login & Sign-Up Card -->
     <div class="auth-card">
       <div class="auth-hero">
         <div class="jm-logo-circle">LOGO</div>
@@ -63,18 +67,22 @@
       </div>
 
       <div class="auth-body">
+        <!-- Emergency Shortcut: Lets residents in danger send an SOS immediately without logging in -->
         <div class="sos-bypass-box">
           <p>Trapped or in immediate danger? No account required.</p>
           <a href="residents/sos-portal.html" class="jm-btn jm-btn-red" style="width:100%;">REPORT EMERGENCY SOS NOW</a>
         </div>
 
+        <!-- Tabs to switch between Signing In and Creating a New Resident Account -->
         <div class="auth-tabs">
           <button type="button" class="auth-tab-btn active" id="tabSignIn">Sign In</button>
           <button type="button" class="auth-tab-btn" id="tabSignUp">Resident Sign Up</button>
         </div>
 
+        <!-- Error Message Box: Appears if login details are wrong or incomplete -->
         <div class="auth-alert" id="authErrorBox"></div>
 
+        <!-- Sign In Form (for Residents and Rescue Responders) -->
         <form id="signInForm">
           <div class="jm-form-group">
             <label>Email or Mobile Number</label>
@@ -122,24 +130,32 @@
     </div>
   </div>
 
+  <!-- Load shared sample data and browser storage helpers -->
   <script src="assets/js/data.js"></script>
   <script src="assets/js/store.js"></script>
   <script>
+    // Grab the buttons and forms on the page so we can respond to clicks
     var tabSignIn = document.getElementById("tabSignIn");
     var tabSignUp = document.getElementById("tabSignUp");
     var signInForm = document.getElementById("signInForm");
     var signUpForm = document.getElementById("signUpForm");
     var errorBox = document.getElementById("authErrorBox");
 
+    // Helper to display a friendly red error message above the form
     function showAuthError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
+    // Switch to the Sign In tab
     tabSignIn.onclick = function () { tabSignIn.classList.add("active"); tabSignUp.classList.remove("active"); signInForm.style.display = "block"; signUpForm.style.display = "none"; errorBox.style.display = "none"; };
+    // Switch to the Resident Sign Up tab
     tabSignUp.onclick = function () { tabSignUp.classList.add("active"); tabSignIn.classList.remove("active"); signUpForm.style.display = "block"; signInForm.style.display = "none"; errorBox.style.display = "none"; };
+    // Quick demo helper: fills in sample credentials for testing
     function fillRole(id) { document.getElementById("loginIdentifier").value = id; document.getElementById("loginPassword").value = "password123"; }
 
+    // Handle Sign In form submission: checks account and opens the matching portal
     signInForm.onsubmit = function (e) {
       e.preventDefault();
       var res = JuanMapStore.login(document.getElementById("loginIdentifier").value, document.getElementById("loginPassword").value);
       if (!res.success) return showAuthError(res.message);
+      // Admins must log in through the dedicated admin.html page instead
       if (res.user.role === "admin") {
         JuanMapStore.logout();
         return showAuthError("Administrator login is not available on this page.");
@@ -148,6 +164,7 @@
       else window.location.href = "residents/sos-portal.html";
     };
 
+    // Handle new Resident account registration and open the Resident SOS Portal
     signUpForm.onsubmit = function (e) {
       e.preventDefault();
       var res = JuanMapStore.registerResident({

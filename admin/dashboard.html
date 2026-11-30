@@ -1,4 +1,16 @@
 <!DOCTYPE html>
+<!--
+  admin/dashboard.html - JUANMAP BDRRM Admin Command Center
+  Plain-English Overview:
+  This is the main control panel for Barangay Dalandanan disaster administrators.
+  It contains 6 tabs in the left sidebar:
+    1. Live GIS Map: Shows real-time SOS pins, flood elevation zones, and quick dispatch tools
+    2. SOS Ticket Logs: Lists all rescue requests ranked by urgency, with status & team controls
+    3. Elevation Zones: Displays the 10m ground-elevation risk map and editable area coverage
+    4. Rescue Fleets: Manages rescue boats, trucks, capacities, staging bases, and crew contacts
+    5. SMS Broadcasts: Sends 160-character emergency text alerts to target zones
+    6. User Management: Manages Resident, Responder, and Admin portal accounts
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -1203,6 +1215,7 @@
   <script src="../assets/js/dem-grid.js"></script>
   <script src="../assets/js/map.js"></script>
   <script>
+    // Security Check: Only signed-in Administrators can view this page; otherwise send them to admin.html
     var currentUser = JuanMapStore.getCurrentUser();
     if (!currentUser || currentUser.role !== "admin") {
       window.location.href = "../admin.html";
@@ -1211,8 +1224,10 @@
       document.getElementById("adminNameLabel").textContent = currentUser.name.toUpperCase();
     }
 
+    // Clear the saved session when clicking Sign Out
     document.getElementById("btnAdminLogout").onclick = function () { JuanMapStore.logout(); };
 
+    // Sidebar Expand/Collapse toggle so admins can see more of the map or read full tab names
     var sidebar = document.getElementById("adminSidebar");
     function toggleSidebarState() {
       sidebar.classList.toggle("is-collapsed");

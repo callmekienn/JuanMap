@@ -1,4 +1,13 @@
 <!DOCTYPE html>
+<!--
+  responders/dispatch.html - JUANMAP Rescue Responder Field Portal
+  Plain-English Overview:
+  Built for Barangay Dalandanan search and rescue teams in the field:
+    - Shows summary counters (Critical, Waiting for Team, On the Way, and Rescued)
+    - Lists SOS rescue missions sorted automatically by urgency and flood risk
+    - Provides one-tap buttons to locate residents on the map, call them, or update rescue status
+    - Displays the full 10m flood elevation map and safe drop-off evacuation centers
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -704,6 +713,7 @@
   <script src="../assets/js/dem-grid.js"></script>
   <script src="../assets/js/map.js"></script>
   <script>
+    // Safely converts special characters so resident/location text displays cleanly
     function escapeHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -713,6 +723,7 @@
         .replace(/'/g, "&#39;");
     }
 
+    // Identify the signed-in rescue team so their unit name appears in the top header and mission updates
     var currentUser = (typeof JuanMapStore !== "undefined" && JuanMapStore.getCurrentUser) ? JuanMapStore.getCurrentUser() : null;
     var activeUnitName = (currentUser && (currentUser.team || currentUser.unit || currentUser.name))
       ? (currentUser.team || currentUser.name)

@@ -1,4 +1,7 @@
-﻿/* assets/css/style.css - Exact JUANMAP Prototype Design System */
+/* assets/css/style.css - Exact JUANMAP Prototype Design System
+ * Shared visual styles used by the Login pages (index.html and admin.html):
+ * defines the brand colors, buttons, form input boxes, cards, and alert banners.
+ */
 * {
   box-sizing: border-box;
   margin: 0;

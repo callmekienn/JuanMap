@@ -1,5 +1,10 @@
 /* assets/js/dem-grid.js - 10m Resolution Digital Elevation Model (DEM) for Brgy. Dalandanan */
 /* Built from real Copernicus DEM + 30m SRTM elevation samples across Brgy. Dalandanan (188x189 @ ~10m/cell) */
+/* Plain-English Summary:
+ * Stores a detailed ground-elevation grid of Barangay Dalandanan (divided into ~10m x 10m squares).
+ * It colors low-lying flood-prone areas red/orange and higher safe areas green, and lets
+ * the map show the exact ground height (in meters above sea level) wherever you hover or click.
+ */
 var JuanMapDEM = (function () {
   var ROWS = 188;
   var COLS = 189;

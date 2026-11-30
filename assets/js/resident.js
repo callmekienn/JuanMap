@@ -1,5 +1,5 @@
 // assets/js/resident.js
-// Handles the Resident SOS form submission and ticket tracking
+// Handles the Resident SOS form submission and ticket tracking (auto-fills profile, gets GPS, and saves reports)
 
 window.onload = function () {
   // Check if a resident is currently logged in

@@ -1,5 +1,9 @@
-/* assets/js/data.js - Seeded with Exact Prototype Zones, Streets & Ticket Format */
+/* assets/js/data.js - Seeded with Exact Prototype Zones, Streets & Ticket Format
+ * Starter (demo) data loaded the first time someone opens JUANMAP in a browser.
+ * Includes sample Admin, Resident, and Responder accounts plus sample SOS rescue tickets.
+ */
 var JuanMapDefaultData = {
+  // Default user accounts for testing each portal (Admin, Resident, and Rescue Teams)
   users: [
     {
       id: "ADM-001",
@@ -38,6 +42,7 @@ var JuanMapDefaultData = {
       password: "password123"
     }
   ],
+  // Sample emergency SOS tickets shown in the Command Center and Responder Queue
   sosTickets: [
     {
       id: "SOS-2026-021",

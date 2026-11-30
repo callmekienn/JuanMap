@@ -1,5 +1,13 @@
-/* assets/js/map.js - Barangay Dalandanan, Valenzuela City GIS Boundary, Mask & DEM Zones (OSM Relation 8075923) */
+/* assets/js/map.js - Barangay Dalandanan, Valenzuela City GIS Boundary, Mask & DEM Zones (OSM Relation 8075923)
+ * Plain-English Summary:
+ * Sets up the interactive Barangay Dalandanan map used across all portals:
+ * - Uses a normal arrow cursor until the user clicks and holds left-click to drag the map
+ * - Shades everything outside Barangay Dalandanan so the map stays focused on the barangay
+ * - Lists evacuation centers, landmarks, and flood elevation zones
+ * - Shows a live ground-elevation box when hovering or clicking on the map
+ */
 var JuanMapGIS = (function () {
+  // Change the mouse cursor to a normal arrow by default, and show the grabbing hand only when holding left-click or dragging
   if (typeof document !== "undefined" && document.head && !document.getElementById("juanmap-cursor-style")) {
     var cursorStyle = document.createElement("style");
     cursorStyle.id = "juanmap-cursor-style";

@@ -1,4 +1,8 @@
-/* assets/js/resident-layout.js */
+/* assets/js/resident-layout.js
+ * Shared header bar and background map helper for legacy/shared Resident Portal pages.
+ * Builds the top navigation links (Emergency SOS, My Reports, Flood Hazard Map, Sign Out)
+ * and optionally draws a faded Barangay Dalandanan map in the background.
+ */
 var JuanMapLayout = (function () {
   function init(options) {
     var opts = options || {};

@@ -1,5 +1,14 @@
-/* assets/js/store.js - Smart Deduplication & Weighted Multi-Criteria Triage Engine */
+/* assets/js/store.js - Smart Deduplication & Weighted Multi-Criteria Triage Engine
+ * Plain-English Summary:
+ * Acts as the "database" for JUANMAP using the browser's built-in storage (localStorage).
+ * It handles:
+ * - Philippine mobile number formatting: turns "0" or "9..." into "(+63) 9..."
+ * - Priority scoring: ranks who needs rescue first based on flood elevation, distress level, and vulnerable people
+ * - Duplicate prevention: merges repeated SOS reports from the same household/phone
+ * - Saving and loading Users, SOS Tickets, Rescue Fleets, and SMS Broadcasts
+ */
 var JuanMapStore = (function () {
+  // Names used to store each type of data in the browser's localStorage
   var USERS_KEY = "juanmap_users";
   var TICKETS_KEY = "juanmap_sos_tickets";
   var MY_REPORTS_KEY = "juanmap_my_report_ids";
@@ -7,6 +16,7 @@ var JuanMapStore = (function () {
   var BROADCASTS_KEY = "juanmap_broadcasts";
   var FLEETS_KEY = "juanmap_rescue_fleets";
 
+  // Converts any PH phone format ((+63) 9..., +639..., 09...) into a standard 11-digit 09XXXXXXXXX string
   function normalizePhone(raw) {
     var cleaned = (raw || "").replace(/[\s\-()]/g, "");
     if (/^\+639\d{9}$/.test(cleaned)) return "0" + cleaned.slice(3);
