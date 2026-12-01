@@ -1552,9 +1552,9 @@
         });
         newId = (res && res.ticket && res.ticket.id) ? res.ticket.id : "";
       } else {
-        var score = (elev < 3.0 ? 40 : (elev < 4.2 ? 30 : (elev < 6.0 ? 15 : 5))) +
-                    (chosenDistress === "Critical" ? 35 : (chosenDistress === "Need Relief" ? 20 : 5)) +
-                    (needs.length * 10) + Math.min(15, paxCount * 2);
+        var elevPts = elev < 3.0 ? 40 : (elev < 4.2 ? 30 : (elev < 6.0 ? 15 : 5));
+        var distPts = chosenDistress === "Critical" ? 35 : (chosenDistress === "Need Relief" ? 20 : 0);
+        var score = Math.min(100, elevPts + distPts + Math.min(30, needs.length * 12));
         var pNum = score >= 70 ? 1 : (score >= 50 ? 2 : (score >= 30 ? 3 : 4));
         var list = loadTickets();
         newId = "SOS-" + (101 + list.length);
