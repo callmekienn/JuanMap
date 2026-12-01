@@ -5,31 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JUANMAP - BDRRM Flood Response System</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <!-- Page Layout Styles: Colors, spacing, and card appearance for the public sign-in screen -->
-  <style>
-    body { min-height: 100vh; display: flex; flex-direction: column; }
-    .auth-shell { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-    .auth-card { width: 100%; max-width: 440px; background-color: #ffffff; border: none; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08); }
-    .auth-hero { background-color: #12497C; color: #ffffff; padding: 22px 24px; text-align: center; border-bottom: none; }
-    .auth-hero .jm-logo-circle { margin: 0 auto 10px; width: 44px; height: 44px; font-size: 11px; }
-    .auth-hero h1 { font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
-    .auth-hero p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.4px; color: #dbeafe; text-transform: uppercase; margin-top: 3px; }
-    .auth-body { padding: 20px 24px 24px; }
-    .sos-bypass-box { background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px; margin-bottom: 18px; text-align: center; }
-    .sos-bypass-box p { font-size: 12px; color: #7f1d1d; margin-bottom: 8px; font-weight: 600; }
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background-color: #f3f4f6; padding: 4px; border-radius: 9px; margin-bottom: 16px; }
-    .auth-tab-btn { height: 34px; border: none; border-radius: 7px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 700; color: #4b5563; cursor: pointer; }
-    .auth-tab-btn.active { background-color: #12497C; color: #ffffff; }
-    .quick-demo-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
-    .quick-demo-box small { display: block; font-size: 10.5px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
-    .demo-role-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .demo-pill-btn { height: 32px; border-radius: 999px; border: 1px solid #9ca3af; background-color: #ffffff; color: #12497C; font-size: 11.5px; font-weight: 700; cursor: pointer; }
-    .demo-pill-btn:hover { background-color: #12497C; color: #ffffff; border-color: #12497C; }
-    .auth-alert { display: none; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
-  </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <!-- Page Layout Styles: Colors, spacing, and card appearance for the public sign-in screen -->
   <style>
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: #dce6f1;
+    }
+
     #loginMapBackdrop {
       position: fixed;
       inset: 0;
@@ -37,94 +22,542 @@
       pointer-events: none;
       background-color: #dce6f1;
     }
+
     #loginMapTint {
       position: fixed;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: radial-gradient(circle at center, rgba(18, 73, 124, 0.14) 0%, rgba(15, 23, 42, 0.44) 100%);
-      backdrop-filter: blur(1.5px);
-      -webkit-backdrop-filter: blur(1.5px);
+      background: radial-gradient(circle at center, rgba(18, 73, 124, 0.16) 0%, rgba(15, 23, 42, 0.52) 100%);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
     }
-    body > *:not(#loginMapBackdrop):not(#loginMapTint):not(script):not(style) {
+
+    .auth-shell {
       position: relative;
       z-index: 10;
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28) !important;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 456px;
+      background-color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 52px rgba(15, 23, 42, 0.34), 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .auth-hero {
+      background: linear-gradient(135deg, #12497C 0%, #0C355C 100%);
+      color: #ffffff;
+      padding: 22px 22px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .auth-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .auth-hero .jm-logo-circle {
+      margin: 0;
+      width: 42px;
+      height: 42px;
+      font-size: 10.5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .auth-hero h1 {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      line-height: 1.1;
+      text-align: left;
+    }
+
+    .auth-hero-sub {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #bfdbfe;
+      text-transform: uppercase;
+      text-align: left;
+      margin-top: 2px;
+    }
+
+    .auth-barangay-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 11px;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+
+    .auth-body {
+      padding: 18px 22px 22px;
+    }
+
+    /* Emergency SOS Quick Shortcut */
+    .sos-bypass-box {
+      background: linear-gradient(135deg, #fef2f2 0%, #fff1f2 100%);
+      border: 1.5px solid #fecaca;
+      border-radius: 13px;
+      padding: 12px 13px;
+      margin-bottom: 16px;
+    }
+
+    .sos-bypass-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #991b1b;
+      margin-bottom: 9px;
+    }
+
+    .sos-bypass-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 14px rgba(220, 38, 38, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .sos-bypass-btn:hover {
+      box-shadow: 0 8px 18px rgba(220, 38, 38, 0.36);
+      transform: translateY(-1px);
+    }
+
+    /* Segmented Auth Switcher */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background-color: #f1f5f9;
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .auth-tab-btn {
+      height: 37px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .auth-tab-btn svg { flex-shrink: 0; }
+
+    .auth-tab-btn.active {
+      background-color: #12497C;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(18, 73, 124, 0.25);
+    }
+
+    /* Alert Banner */
+    .auth-alert {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    /* Form Fields with Icons */
+    .auth-field {
+      margin-bottom: 13px;
+    }
+
+    .auth-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .auth-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .auth-input-icon {
+      position: absolute;
+      left: 12px;
+      color: #64748b;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .auth-input {
+      width: 100%;
+      height: 43px;
+      padding: 0 38px 0 38px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background-color: #f8fafc;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .auth-input:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: #12497C;
+      box-shadow: 0 0 0 3px rgba(18, 73, 124, 0.12);
+    }
+
+    .auth-eye-btn {
+      position: absolute;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .auth-eye-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 4px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #12497C 0%, #0C355C 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 14px rgba(18, 73, 124, 0.24);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .auth-submit-btn:hover {
+      box-shadow: 0 8px 18px rgba(18, 73, 124, 0.32);
+      transform: translateY(-1px);
+    }
+
+    /* Quick Demo Role Cards */
+    .quick-demo-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .quick-demo-box small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      margin-bottom: 9px;
+    }
+
+    .demo-role-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .demo-pill-btn {
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1.5px solid #cbd5e1;
+      background-color: #f8fafc;
+      color: #12497C;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: all 0.15s ease;
+    }
+
+    .demo-pill-btn:hover {
+      background-color: #12497C;
+      color: #ffffff;
+      border-color: #12497C;
+    }
+
+    .demo-pill-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #e0f2fe;
+      color: #12497C;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .demo-pill-btn:hover .demo-pill-icon {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .demo-pill-text strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .demo-pill-text span {
+      display: block;
+      font-size: 10.5px;
+      opacity: 0.78;
+      margin-top: 1px;
+    }
+
+    .two-col-signup {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .auth-shell { padding: 12px 10px; }
+      .auth-card { border-radius: 16px; }
+      .auth-hero { padding: 18px 16px 16px; }
+      .auth-body { padding: 16px 15px 18px; }
+      .auth-input { font-size: 16px; }
+      .two-col-signup { grid-template-columns: 1fr; gap: 0; }
+      .demo-role-pills { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <!-- Background Map: Shows a faded map of Barangay Dalandanan behind the login box -->
+  <!-- Background Map: Shows a faded map of Barangay Dalandanan behind the login modal -->
   <div id="loginMapBackdrop"></div>
   <div id="loginMapTint"></div>
+
   <div class="auth-shell">
-    <!-- Main Login & Sign-Up Card -->
-    <div class="auth-card">
+    <!-- Main Login & Sign-Up Modal Card (Residents & Responders) -->
+    <div class="auth-card" role="main" aria-label="JuanMap Sign In and Resident Sign Up">
       <div class="auth-hero">
-        <div class="jm-logo-circle">LOGO</div>
-        <h1>JUANMAP</h1>
-        <p>BDRRM Command Center &amp; Flood SOS Portal</p>
+        <div class="auth-brand-row">
+          <div class="jm-logo-circle">LOGO</div>
+          <div>
+            <h1>JUANMAP</h1>
+            <div class="auth-hero-sub">BDRRM Command Center &amp; Flood SOS</div>
+          </div>
+        </div>
+        <div class="auth-barangay-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Barangay Dalandanan, Valenzuela City</span>
+        </div>
       </div>
 
       <div class="auth-body">
         <!-- Emergency Shortcut: Lets residents in danger send an SOS immediately without logging in -->
         <div class="sos-bypass-box">
-          <p>Trapped or in immediate danger? No account required.</p>
-          <a href="residents/sos-portal.html" class="jm-btn jm-btn-red" style="width:100%;">REPORT EMERGENCY SOS NOW</a>
+          <div class="sos-bypass-head">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Trapped or in immediate danger? No account needed.</span>
+          </div>
+          <a href="residents/sos-portal.html" class="sos-bypass-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>REPORT EMERGENCY SOS NOW</span>
+          </a>
         </div>
 
         <!-- Tabs to switch between Signing In and Creating a New Resident Account -->
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab-btn active" id="tabSignIn">Sign In</button>
-          <button type="button" class="auth-tab-btn" id="tabSignUp">Resident Sign Up</button>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab-btn active" id="tabSignIn" role="tab" aria-selected="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Sign In</span>
+          </button>
+          <button type="button" class="auth-tab-btn" id="tabSignUp" role="tab" aria-selected="false">
+            <svg width="14" height="14" viewBox="1 2 22 20" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            <span>Resident Sign Up</span>
+          </button>
         </div>
 
         <!-- Error Message Box: Appears if login details are wrong or incomplete -->
-        <div class="auth-alert" id="authErrorBox"></div>
+        <div class="auth-alert" id="authErrorBox" role="alert"></div>
 
         <!-- Sign In Form (for Residents and Rescue Responders) -->
         <form id="signInForm">
-          <div class="jm-form-group">
-            <label>Email or Mobile Number</label>
-            <input type="text" class="jm-input" id="loginIdentifier" placeholder="alpha@juanmap.ph or 09178894321" required>
+          <div class="auth-field">
+            <label for="loginIdentifier">Email or Mobile Number</label>
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" class="auth-input" id="loginIdentifier" placeholder="alpha@juanmap.ph or 09178894321" required>
+            </div>
           </div>
-          <div class="jm-form-group">
-            <label>Password</label>
-            <input type="password" class="jm-input" id="loginPassword" placeholder="Enter password" required>
+
+          <div class="auth-field">
+            <label for="loginPassword">Password</label>
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" class="auth-input" id="loginPassword" placeholder="Enter password" required>
+              <button type="button" class="auth-eye-btn" id="toggleLoginPass" aria-label="Show or hide password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
-          <button type="submit" class="jm-btn jm-btn-navy" style="width:100%; margin-top:4px;">Sign In to Portal</button>
+
+          <button type="submit" class="auth-submit-btn">
+            <span>Sign In to Portal</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
 
           <div class="quick-demo-box">
-            <small>One-Click Role Autofill (Password: password123)</small>
+            <small>Quick Role Autofill (Password: password123)</small>
             <div class="demo-role-pills">
-              <button type="button" class="demo-pill-btn" onclick="fillRole('alpha@juanmap.ph')">Responder</button>
-              <button type="button" class="demo-pill-btn" onclick="fillRole('09178894321')">Resident</button>
+              <button type="button" class="demo-pill-btn" onclick="fillRole('alpha@juanmap.ph')">
+                <span class="demo-pill-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <span class="demo-pill-text">
+                  <strong>Responder</strong>
+                  <span>Rescue Dispatch</span>
+                </span>
+              </button>
+              <button type="button" class="demo-pill-btn" onclick="fillRole('09178894321')">
+                <span class="demo-pill-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </span>
+                <span class="demo-pill-text">
+                  <strong>Resident</strong>
+                  <span>Flood SOS Portal</span>
+                </span>
+              </button>
             </div>
           </div>
         </form>
 
+        <!-- Resident Sign Up Form -->
         <form id="signUpForm" style="display:none;">
-          <div class="jm-form-group">
-            <label>Full Name</label>
-            <input type="text" class="jm-input" id="regName" placeholder="Juan Dela Cruz" required>
+          <div class="auth-field">
+            <label for="regName">Full Name</label>
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" class="auth-input" id="regName" placeholder="Juan Dela Cruz" required>
+            </div>
           </div>
-          <div class="jm-form-group">
-            <label>Mobile Number (PH Format)</label>
-            <input type="tel" class="jm-input" id="regContact" maxlength="16" placeholder="(+63) 9171234567" required>
+
+          <div class="two-col-signup">
+            <div class="auth-field">
+              <label for="regContact">Mobile Number (PH)</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </span>
+                <input type="tel" class="auth-input" id="regContact" maxlength="16" inputmode="numeric" placeholder="(+63) 9171234567" required>
+              </div>
+            </div>
+
+            <div class="auth-field">
+              <label for="regEmail">Email (Optional)</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </span>
+                <input type="email" class="auth-input" id="regEmail" placeholder="juan@email.com">
+              </div>
+            </div>
           </div>
-          <div class="jm-form-group">
-            <label>Email Address (Optional)</label>
-            <input type="email" class="jm-input" id="regEmail" placeholder="juan@email.com">
+
+          <div class="auth-field">
+            <label for="regAddress">Home Address / Landmark in Brgy. Dalandanan</label>
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              <input type="text" class="auth-input" id="regAddress" placeholder="Felo II St., Brgy. Dalandanan" required>
+            </div>
           </div>
-          <div class="jm-form-group">
-            <label>Home Address / Landmark in Brgy. Dalandanan</label>
-            <input type="text" class="jm-input" id="regAddress" placeholder="Felo II St., Brgy. Dalandanan" required>
+
+          <div class="auth-field">
+            <label for="regPassword">Create Password</label>
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" class="auth-input" id="regPassword" placeholder="Create password" required>
+              <button type="button" class="auth-eye-btn" id="toggleRegPass" aria-label="Show or hide password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
-          <div class="jm-form-group">
-            <label>Create Password</label>
-            <input type="password" class="jm-input" id="regPassword" placeholder="Create password" required>
-          </div>
-          <button type="submit" class="jm-btn jm-btn-navy" style="width:100%; margin-top:4px;">Create Resident Account</button>
+
+          <button type="submit" class="auth-submit-btn">
+            <span>Create Resident Account</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
         </form>
       </div>
     </div>
@@ -134,28 +567,62 @@
   <script src="assets/js/data.js"></script>
   <script src="assets/js/store.js"></script>
   <script>
-    // Grab the buttons and forms on the page so we can respond to clicks
     var tabSignIn = document.getElementById("tabSignIn");
     var tabSignUp = document.getElementById("tabSignUp");
     var signInForm = document.getElementById("signInForm");
     var signUpForm = document.getElementById("signUpForm");
     var errorBox = document.getElementById("authErrorBox");
 
-    // Helper to display a friendly red error message above the form
-    function showAuthError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
-    // Switch to the Sign In tab
-    tabSignIn.onclick = function () { tabSignIn.classList.add("active"); tabSignUp.classList.remove("active"); signInForm.style.display = "block"; signUpForm.style.display = "none"; errorBox.style.display = "none"; };
-    // Switch to the Resident Sign Up tab
-    tabSignUp.onclick = function () { tabSignUp.classList.add("active"); tabSignIn.classList.remove("active"); signUpForm.style.display = "block"; signInForm.style.display = "none"; errorBox.style.display = "none"; };
-    // Quick demo helper: fills in sample credentials for testing
-    function fillRole(id) { document.getElementById("loginIdentifier").value = id; document.getElementById("loginPassword").value = "password123"; }
+    function showAuthError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
 
-    // Handle Sign In form submission: checks account and opens the matching portal
+    tabSignIn.onclick = function () {
+      tabSignIn.classList.add("active");
+      tabSignIn.setAttribute("aria-selected", "true");
+      tabSignUp.classList.remove("active");
+      tabSignUp.setAttribute("aria-selected", "false");
+      signInForm.style.display = "block";
+      signUpForm.style.display = "none";
+      errorBox.style.display = "none";
+    };
+
+    tabSignUp.onclick = function () {
+      tabSignUp.classList.add("active");
+      tabSignUp.setAttribute("aria-selected", "true");
+      tabSignIn.classList.remove("active");
+      tabSignIn.setAttribute("aria-selected", "false");
+      signUpForm.style.display = "block";
+      signInForm.style.display = "none";
+      errorBox.style.display = "none";
+    };
+
+    function fillRole(id) {
+      document.getElementById("loginIdentifier").value = id;
+      document.getElementById("loginPassword").value = "password123";
+    }
+
+    function wirePasswordToggle(btnId, inputId) {
+      var btn = document.getElementById(btnId);
+      var inp = document.getElementById(inputId);
+      if (!btn || !inp) return;
+      btn.addEventListener("click", function () {
+        inp.type = inp.type === "password" ? "text" : "password";
+      });
+    }
+    wirePasswordToggle("toggleLoginPass", "loginPassword");
+    wirePasswordToggle("toggleRegPass", "regPassword");
+
+    var regContactEl = document.getElementById("regContact");
+    if (regContactEl && typeof JuanMapStore !== "undefined" && JuanMapStore.attachPHPhoneMask) {
+      JuanMapStore.attachPHPhoneMask(regContactEl);
+    }
+
     signInForm.onsubmit = function (e) {
       e.preventDefault();
       var res = JuanMapStore.login(document.getElementById("loginIdentifier").value, document.getElementById("loginPassword").value);
       if (!res.success) return showAuthError(res.message);
-      // Admins must log in through the dedicated admin.html page instead
       if (res.user.role === "admin") {
         JuanMapStore.logout();
         return showAuthError("Administrator login is not available on this page.");
@@ -164,7 +631,6 @@
       else window.location.href = "residents/sos-portal.html";
     };
 
-    // Handle new Resident account registration and open the Resident SOS Portal
     signUpForm.onsubmit = function (e) {
       e.preventDefault();
       var res = JuanMapStore.registerResident({
@@ -201,4 +667,3 @@
   </script>
 </body>
 </html>
-

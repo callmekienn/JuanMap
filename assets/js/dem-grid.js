@@ -117,13 +117,144 @@ var JuanMapDEM = (function () {
   }
 
   var cachedDataUrls = {};
+
+  function clearCache() {
+    cachedDataUrls = {};
+  }
+
+  function hexToRgb(hex) {
+    var m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || "").trim());
+    if (!m) return null;
+    return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+  }
+
+  function pointInPoly(lat, lng, poly) {
+    if (!poly || poly.length < 3) return false;
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][1], yi = poly[i][0];
+      var xj = poly[j][1], yj = poly[j][0];
+      var intersect = ((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function getActiveOverrides() {
+    if (typeof JuanMapStore === "undefined" || !JuanMapStore.getElevationZones) return null;
+    try { return JuanMapStore.getElevationZones(); } catch (e) { return null; }
+  }
+
+  function defaultTierIdx(elev) {
+    if (elev < 3.0) return 0;
+    if (elev < 4.2) return 1;
+    if (elev < 6.0) return 2;
+    return 3;
+  }
+
+  function getTierEnvelopePolygon(tierKey) {
+    var targetIdx = tierKey === "tier-1" ? 0 : (tierKey === "tier-2" ? 1 : (tierKey === "tier-3" ? 2 : 3));
+    var g = getGrid();
+    var total = ROWS * COLS;
+    var visited = new Uint8Array(total);
+    var bestComp = [];
+
+    for (var i = 0; i < total; i++) {
+      if (visited[i] || !g[i]) continue;
+      if (defaultTierIdx(g[i] / 10) !== targetIdx) continue;
+      var queue = [i];
+      visited[i] = 1;
+      var comp = [];
+      for (var q = 0; q < queue.length; q++) {
+        var cur = queue[q];
+        comp.push(cur);
+        var r = Math.floor(cur / COLS);
+        var c = cur % COLS;
+        var neighbors = [
+          r > 0 ? cur - COLS : -1,
+          r + 1 < ROWS ? cur + COLS : -1,
+          c > 0 ? cur - 1 : -1,
+          c + 1 < COLS ? cur + 1 : -1
+        ];
+        for (var k = 0; k < 4; k++) {
+          var nb = neighbors[k];
+          if (nb >= 0 && !visited[nb] && g[nb] && defaultTierIdx(g[nb] / 10) === targetIdx) {
+            visited[nb] = 1;
+            queue.push(nb);
+          }
+        }
+      }
+      if (comp.length > bestComp.length) bestComp = comp;
+    }
+
+    if (!bestComp.length) return [];
+    var rowBounds = {};
+    var minR = ROWS, maxR = -1;
+    for (var m = 0; m < bestComp.length; m++) {
+      var cell = bestComp[m];
+      var rr = Math.floor(cell / COLS);
+      var cc = cell % COLS;
+      if (rr < minR) minR = rr;
+      if (rr > maxR) maxR = rr;
+      if (!rowBounds[rr]) rowBounds[rr] = { minC: cc, maxC: cc };
+      else {
+        if (cc < rowBounds[rr].minC) rowBounds[rr].minC = cc;
+        if (cc > rowBounds[rr].maxC) rowBounds[rr].maxC = cc;
+      }
+    }
+
+    var rowList = [];
+    for (var rIdx = minR; rIdx <= maxR; rIdx++) {
+      if (rowBounds[rIdx]) rowList.push(rIdx);
+    }
+    var step = Math.max(1, Math.floor(rowList.length / 10));
+    var sampled = [];
+    for (var s = 0; s < rowList.length; s += step) sampled.push(rowList[s]);
+    if (sampled[sampled.length - 1] !== rowList[rowList.length - 1]) {
+      sampled.push(rowList[rowList.length - 1]);
+    }
+
+    var toLat = function (rVal) { return Number((MAX_LAT - ((rVal + 0.5) / ROWS) * (MAX_LAT - MIN_LAT)).toFixed(6)); };
+    var toLng = function (cVal) { return Number((MIN_LNG + ((cVal + 0.5) / COLS) * (MAX_LNG - MIN_LNG)).toFixed(6)); };
+
+    var poly = [];
+    for (var a = 0; a < sampled.length; a++) {
+      var rTop = sampled[a];
+      poly.push([toLat(rTop), toLng(rowBounds[rTop].maxC)]);
+    }
+    for (var b = sampled.length - 1; b >= 0; b--) {
+      var rBot = sampled[b];
+      poly.push([toLat(rBot), toLng(rowBounds[rBot].minC)]);
+    }
+    return poly;
+  }
+
   function renderDataUrl(enabledTiers) {
     var t1 = !enabledTiers || enabledTiers["tier-1"] !== false;
     var t2 = !enabledTiers || enabledTiers["tier-2"] !== false;
     var t3 = !enabledTiers || enabledTiers["tier-3"] !== false;
     var t4 = !enabledTiers || enabledTiers["tier-4"] !== false;
-    var cacheKey = (t1 ? "1" : "0") + (t2 ? "1" : "0") + (t3 ? "1" : "0") + (t4 ? "1" : "0");
-    if (cachedDataUrls[cacheKey]) return cachedDataUrls[cacheKey];
+    var overrides = getActiveOverrides();
+    var tierColors = [
+      [239, 68, 68, 190],
+      [249, 115, 22, 175],
+      [37, 99, 235, 150],
+      [34, 197, 94, 135]
+    ];
+    var customShapes = [];
+    if (overrides && overrides.length) {
+      for (var oz = 0; oz < overrides.length; oz++) {
+        var o = overrides[oz];
+        var tIdx = o.tierKey === "tier-1" ? 0 : (o.tierKey === "tier-2" ? 1 : (o.tierKey === "tier-3" ? 2 : 3));
+        var rgb = hexToRgb(o.color);
+        if (rgb) tierColors[tIdx] = [rgb[0], rgb[1], rgb[2], tierColors[tIdx][3]];
+        if (o.isCustomShape && Array.isArray(o.coords) && o.coords.length >= 3) {
+          customShapes.push({ tierIdx: tIdx, coords: o.coords });
+        }
+      }
+    }
+    var cacheKey = (t1 ? "1" : "0") + (t2 ? "1" : "0") + (t3 ? "1" : "0") + (t4 ? "1" : "0") + "_" + (overrides ? JSON.stringify(tierColors) + "_" + customShapes.length : "def");
+    if (!customShapes.length && cachedDataUrls[cacheKey]) return cachedDataUrls[cacheKey];
     var g = getGrid();
     var canvas = document.createElement("canvas");
     canvas.width = COLS;
@@ -131,8 +262,10 @@ var JuanMapDEM = (function () {
     var ctx = canvas.getContext("2d");
     var img = ctx.createImageData(COLS, ROWS);
     var d = img.data;
+    var tierVisible = [t1, t2, t3, t4];
 
     for (var r = 0; r < ROWS; r++) {
+      var cellLat = MAX_LAT - ((r + 0.5) / ROWS) * (MAX_LAT - MIN_LAT);
       for (var c = 0; c < COLS; c++) {
         var idx = r * COLS + c;
         var p = idx * 4;
@@ -142,12 +275,16 @@ var JuanMapDEM = (function () {
           continue;
         }
         var elev = dm / 10;
-        var showCell =
-          (elev < 3.0 && t1) ||
-          (elev >= 3.0 && elev < 4.2 && t2) ||
-          (elev >= 4.2 && elev < 6.0 && t3) ||
-          (elev >= 6.0 && t4);
-        if (!showCell) {
+        var cellTier = defaultTierIdx(elev);
+        if (customShapes.length) {
+          var cellLng = MIN_LNG + ((c + 0.5) / COLS) * (MAX_LNG - MIN_LNG);
+          for (var cs = 0; cs < customShapes.length; cs++) {
+            if (pointInPoly(cellLat, cellLng, customShapes[cs].coords)) {
+              cellTier = customShapes[cs].tierIdx;
+            }
+          }
+        }
+        if (!tierVisible[cellTier]) {
           d[p] = 0; d[p + 1] = 0; d[p + 2] = 0; d[p + 3] = 0;
           continue;
         }
@@ -156,25 +293,17 @@ var JuanMapDEM = (function () {
         var eDown = (r + 1 < ROWS && g[idx + COLS]) ? g[idx + COLS] / 10 : elev;
         var shade = Math.max(-18, Math.min(18, Math.round(((elev - eRight) + (elev - eDown)) * 12)));
 
-        var R, G, B, A;
-        if (elev < 3.0) {
-          R = 239; G = 68; B = 68; A = 190;
-        } else if (elev < 4.2) {
-          R = 249; G = 115; B = 22; A = 175;
-        } else if (elev < 6.0) {
-          R = 37; G = 99; B = 235; A = 150;
-        } else {
-          R = 34; G = 197; B = 94; A = 135;
-        }
-        d[p] = Math.max(0, Math.min(255, R + shade));
-        d[p + 1] = Math.max(0, Math.min(255, G + shade));
-        d[p + 2] = Math.max(0, Math.min(255, B + shade));
-        d[p + 3] = A;
+        var rgba = tierColors[cellTier];
+        d[p] = Math.max(0, Math.min(255, rgba[0] + shade));
+        d[p + 1] = Math.max(0, Math.min(255, rgba[1] + shade));
+        d[p + 2] = Math.max(0, Math.min(255, rgba[2] + shade));
+        d[p + 3] = rgba[3];
       }
     }
     ctx.putImageData(img, 0, 0);
-    cachedDataUrls[cacheKey] = canvas.toDataURL("image/png");
-    return cachedDataUrls[cacheKey];
+    var url = canvas.toDataURL("image/png");
+    if (!customShapes.length) cachedDataUrls[cacheKey] = url;
+    return url;
   }
 
   function createLeafletOverlay(options) {
@@ -213,6 +342,8 @@ var JuanMapDEM = (function () {
     classifyRisk: classifyRisk,
     inspectAt: inspectAt,
     renderDataUrl: renderDataUrl,
+    clearCache: clearCache,
+    getTierEnvelopePolygon: getTierEnvelopePolygon,
     createLeafletOverlay: createLeafletOverlay,
     getCoverageStats: getCoverageStats
   };

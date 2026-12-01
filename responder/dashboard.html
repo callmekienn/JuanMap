@@ -16,6 +16,10 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background-color: #f1f5f9;
@@ -37,7 +41,7 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
       position: sticky;
       top: 0;
-      z-index: 1000;
+      z-index: 2000;
     }
     .resp-brand {
       display: flex;
@@ -88,17 +92,17 @@
       font-weight: 700;
     }
     .btn-exit-portal {
+      width: 36px;
       height: 36px;
-      padding: 0 14px;
+      padding: 0;
       border-radius: 9px;
       background-color: #ffffff;
       color: #12497C;
-      font-size: 13px;
-      font-weight: 700;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      justify-content: center;
+      flex-shrink: 0;
       transition: background-color 0.16s ease, transform 0.12s ease;
     }
     .btn-exit-portal:hover { background-color: #e2e8f0; }
@@ -113,11 +117,14 @@
     /* High-Contrast Summary KPI Strip */
     .summary-strip {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
     .sum-box {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
       background-color: #ffffff;
       border: 1px solid #e2e8f0;
       border-top: 4px solid #12497C;
@@ -181,13 +188,14 @@
     .sum-blue .sum-num { color: #2563eb; }
     .sum-green .sum-num { color: #16a34a; }
 
-    /* 2-Column Field Workspace */
+    /* 2-Column Field Workspace (SOS Queue + Safe Drop-Off Centers) */
     .field-grid {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.45fr 0.95fr;
       gap: 18px;
       align-items: start;
     }
+    .field-grid > div { min-width: 0; }
 
     .card-panel {
       background-color: #ffffff;
@@ -229,42 +237,54 @@
       color: #12497C;
     }
 
-    /* Filter Pills + Search */
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .big-filter-btn {
-      height: 36px;
-      padding: 0 14px;
-      border-radius: 999px;
-      border: 1.5px solid #cbd5e1;
-      background-color: #ffffff;
-      color: #334155;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .big-filter-btn:hover {
-      border-color: #12497C;
-      background-color: #f8fafc;
-    }
-    .big-filter-btn.active {
-      background-color: #12497C;
-      border-color: #12497C;
-      color: #ffffff;
-    }
+    /* Search Bar with Left Filter Icon & Popover */
     .search-box-wrap {
       position: relative;
       margin-bottom: 14px;
     }
+    .btn-search-filter {
+      position: absolute;
+      left: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      z-index: 2;
+    }
+    .btn-search-filter:hover,
+    .btn-search-filter.open {
+      border-color: #12497C;
+      background-color: #eff6ff;
+      color: #12497C;
+    }
+    .btn-search-filter.has-filter {
+      border-color: #12497C;
+      background-color: #12497C;
+      color: #ffffff;
+    }
+    .filter-dot-badge {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #ef4444;
+      display: none;
+    }
+    .btn-search-filter.has-filter .filter-dot-badge { display: block; }
     .search-box-icon {
       position: absolute;
-      left: 13px;
+      right: 12px;
       top: 50%;
       transform: translateY(-50%);
       color: #64748b;
@@ -273,7 +293,7 @@
     .big-search-input {
       width: 100%;
       height: 40px;
-      padding: 0 14px 0 38px;
+      padding: 0 36px 0 42px;
       border: 1.5px solid #cbd5e1;
       border-radius: 10px;
       font-family: inherit;
@@ -288,9 +308,144 @@
       background-color: #ffffff;
       box-shadow: 0 0 0 3px rgba(18, 73, 124, 0.12);
     }
+    .filter-popover-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 6px);
+      width: 196px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 6px;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
+      z-index: 50;
+      display: none;
+    }
+    .filter-popover-menu.open { display: block; }
+    .filter-popover-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748b;
+      padding: 4px 8px 6px;
+    }
+    .filter-opt-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .filter-opt-btn:hover { background-color: #f1f5f9; color: #12497C; }
+    .filter-opt-btn.active { background-color: #eff6ff; color: #12497C; font-weight: 800; }
+    .filter-opt-check { font-size: 12px; color: #12497C; display: none; }
+    .filter-opt-btn.active .filter-opt-check { display: inline; }
+
+    /* Live Rescue Map Launch Button & Modal */
+    .btn-open-map-modal {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: none;
+      background-color: #12497C;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(18, 73, 124, 0.22);
+      transition: background-color 0.15s ease;
+    }
+    .btn-open-map-modal:hover { background-color: #0e3a63; }
+
+    .map-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(2px);
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .map-modal-backdrop.open { display: flex; }
+    .map-modal-card {
+      width: 100%;
+      max-width: 860px;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.3);
+      display: flex;
+      flex-direction: column;
+    }
+    .map-modal-head {
+      background: linear-gradient(135deg, #12497C 0%, #0e3a63 100%);
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .map-modal-head h2 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .map-modal-head h2 span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .map-modal-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-close-map-modal {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-close-map-modal:hover { background: rgba(255, 255, 255, 0.24); }
+    .map-modal-body {
+      padding: 14px 16px 16px;
+    }
 
     /* Field Rescue Mission Cards */
     .mission-card {
+      width: 100%;
+      min-width: 0;
       border: 1.5px solid #cbd5e1;
       border-left: 6px solid #ef4444;
       border-radius: 14px;
@@ -318,22 +473,25 @@
 
     .mission-top {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
-    .mission-id-title {
-      font-size: 16px;
+    .mission-id-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mission-resident-name {
+      font-size: 16.5px;
       font-weight: 800;
       color: #0f172a;
-    }
-    .mission-meta-time {
-      font-size: 12px;
-      font-weight: 600;
-      color: #64748b;
-      margin-left: 6px;
+      line-height: 1.25;
+      margin-bottom: 7px;
     }
     .badge-row {
       display: flex;
@@ -399,14 +557,30 @@
     }
 
     /* Touch Action Buttons */
+    .mission-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+    .mission-actions-util {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 7px;
+      width: 100%;
+    }
     .mission-actions-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
     }
     .act-btn {
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
       height: 40px;
-      padding: 0 12px;
+      padding: 0 10px;
       border-radius: 9px;
       border: none;
       font-family: inherit;
@@ -419,6 +593,13 @@
       gap: 7px;
       text-decoration: none;
       transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .act-btn svg { flex-shrink: 0; }
+    .act-btn span {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .act-btn:disabled {
       opacity: 0.55;
@@ -449,24 +630,23 @@
 
     /* Live Map & Drop-Off Panel */
     .btn-recenter-map {
-      height: 34px;
-      padding: 0 12px;
-      border-radius: 9px;
-      border: 1.5px solid #12497C;
-      background-color: #eff6ff;
-      color: #12497C;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 700;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background-color: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      flex-shrink: 0;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
       transition: all 0.15s ease;
     }
     .btn-recenter-map:hover {
-      background-color: #12497C;
-      color: #ffffff;
+      background-color: #ffffff;
+      color: #12497C;
     }
     .simple-legend-bar {
       display: flex;
@@ -487,13 +667,15 @@
 
     .map-frame {
       position: relative;
+      z-index: 1;
+      isolation: isolate;
       width: 100%;
       height: 390px;
       border-radius: 12px;
       border: 1.5px solid #cbd5e1;
       overflow: hidden;
     }
-    #responderFieldMap { width: 100%; height: 100%; }
+    #responderFieldMap { width: 100%; height: 100%; z-index: 1; }
 
     .dropoff-item {
       display: flex;
@@ -506,6 +688,7 @@
       border-radius: 12px;
       margin-bottom: 10px;
     }
+    .dropoff-item > div { min-width: 0; }
     .dropoff-item strong { display: block; font-size: 14.5px; color: #14532d; }
     .dropoff-item span { display: block; font-size: 12.5px; color: #166534; }
     .btn-focus-dropoff {
@@ -528,11 +711,108 @@
     .btn-focus-dropoff:hover { background-color: #16a34a; color: #ffffff; }
 
     @media (max-width: 960px) {
-      .summary-strip { grid-template-columns: repeat(2, 1fr); }
+      .summary-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
       .field-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 540px) {
-      .mission-actions-grid { grid-template-columns: 1fr; }
+    @media (max-width: 640px) {
+      .resp-topbar {
+        padding: 8px 12px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .resp-brand { gap: 8px; min-width: 0; flex: 1; overflow: hidden; }
+      .resp-brand > div:last-child { min-width: 0; flex: 1; overflow: hidden; }
+      .resp-logo { width: 32px; height: 32px; font-size: 9px; border-radius: 8px; }
+      .resp-brand h1 { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .resp-brand p { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .resp-topbar-right { width: auto; flex-shrink: 0; gap: 6px; }
+      .resp-unit-pill { display: none; }
+      .btn-exit-portal { width: 32px; height: 32px; padding: 0; border-radius: 8px; }
+      .resp-container { padding: 10px 10px 24px; }
+
+      /* Compact 4-column summary bar on phones */
+      .summary-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .sum-box {
+        flex-direction: column-reverse;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 8px 4px;
+        gap: 3px;
+        border-radius: 10px;
+        border-top-width: 3px;
+      }
+      .sum-left { flex-direction: column; gap: 0; width: 100%; }
+      .sum-icon { display: none; }
+      .sum-box strong { font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .sum-box small { display: none; }
+      .sum-num { font-size: 18px; line-height: 1.05; }
+
+      .field-grid { gap: 12px; }
+      .card-panel { padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+      .card-panel-header { padding-bottom: 8px; margin-bottom: 10px; gap: 8px; }
+      .panel-title-icon { width: 26px; height: 26px; border-radius: 7px; }
+      .card-panel-header h2 { font-size: 13.5px; }
+      .btn-open-map-modal { height: 30px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; gap: 5px; }
+
+      .search-box-wrap { margin-bottom: 10px; }
+      .btn-search-filter { left: 4px; width: 28px; height: 28px; border-radius: 6px; }
+      .search-box-icon { right: 10px; width: 14px; height: 14px; }
+      .big-search-input { height: 36px; padding: 0 30px 0 38px; font-size: 13.5px; border-radius: 8px; }
+
+      /* Compact Mission Cards & 2-row Action Grid */
+      .mission-card { padding: 12px; border-radius: 11px; margin-bottom: 10px; border-left-width: 5px; }
+      .mission-top { gap: 6px; margin-bottom: 3px; }
+      .mission-id-meta { font-size: 11.5px; }
+      .mission-resident-name { font-size: 15px; margin-bottom: 6px; }
+      .status-badge { font-size: 10px; padding: 3px 8px; white-space: nowrap; flex-shrink: 0; }
+      .badge-row { gap: 4px; margin-bottom: 7px; }
+      .pill-tag { font-size: 10px; padding: 2px 7px; }
+      .mission-info-line { align-items: flex-start; font-size: 12px; gap: 6px; margin-bottom: 4px; }
+      .mission-info-line svg { width: 13px; height: 13px; margin-top: 2px; }
+      .vehicle-guide-box { padding: 6px 9px; font-size: 11.5px; margin: 7px 0 9px; gap: 6px; border-radius: 8px; }
+      .vehicle-guide-box svg { width: 13px; height: 13px; flex-shrink: 0; }
+      .mission-actions-stack { gap: 6px; }
+      .mission-actions-util { grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
+      .mission-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .act-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 36px;
+        height: 36px;
+        padding: 0 9px;
+        font-size: 11.5px;
+        border-radius: 8px;
+        gap: 5px;
+      }
+      .act-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+      .act-btn span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      .map-modal-backdrop { padding: 10px; }
+      .map-modal-head { padding: 10px 12px; }
+      .map-modal-head h2 { font-size: 13.5px; }
+      .map-modal-body { padding: 10px 12px 12px; }
+      .btn-recenter-map { width: 28px; height: 28px; padding: 0; border-radius: 7px; }
+      .btn-close-map-modal { width: 28px; height: 28px; font-size: 18px; }
+      .map-frame { height: 55vh; min-height: 250px; border-radius: 10px; }
+      .simple-legend-bar { gap: 6px 10px; padding: 7px 9px; font-size: 11px; margin-bottom: 9px; }
+      .dropoff-item { padding: 10px 11px; gap: 8px; margin-bottom: 8px; }
+      .dropoff-item strong { font-size: 13px; }
+      .dropoff-item span { font-size: 11.5px; }
+      .btn-focus-dropoff { height: 34px; padding: 0 10px; font-size: 11.5px; }
+      .dem-inspector-hud {
+        max-width: calc(100% - 16px) !important;
+        font-size: 9.5px !important;
+        padding: 4px 8px !important;
+      }
+    }
+    @media (max-width: 400px) {
+      .dropoff-item { flex-direction: column; align-items: stretch; }
+      .btn-focus-dropoff { width: 100%; justify-content: center; }
     }
   </style>
 </head>
@@ -551,9 +831,8 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
         <span id="responderUnitText">Boat Team Alpha</span>
       </div>
-      <a href="../index.html" class="btn-exit-portal" id="btnResponderLogout">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span>Exit Portal</span>
+      <a href="../index.html" class="btn-exit-portal" id="btnResponderLogout" title="Exit Portal" aria-label="Exit Portal">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       </a>
     </div>
   </header>
@@ -567,8 +846,8 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </div>
           <div>
-            <strong>Urgent / Critical</strong>
-            <small>Trapped in floodwater</small>
+            <strong>Critical</strong>
+            <small>Trapped in flood</small>
           </div>
         </div>
         <div class="sum-num" id="countCritical">0</div>
@@ -580,7 +859,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
           <div>
-            <strong>Waiting for Team</strong>
+            <strong>Waiting</strong>
             <small>Not yet dispatched</small>
           </div>
         </div>
@@ -593,7 +872,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
           </div>
           <div>
-            <strong>On the Way</strong>
+            <strong>En Route</strong>
             <small>Rescue in progress</small>
           </div>
         </div>
@@ -620,57 +899,39 @@
         <section class="card-panel" style="margin-bottom:0;">
           <div class="card-panel-header">
             <div class="card-panel-title">
-              <span class="panel-title-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+              <span class="panel-title-icon" style="background:#fee2e2; color:#dc2626;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
               </span>
-              <h2>People Needing Rescue (SOS Queue)</h2>
+              <h2>SOS Queue</h2>
             </div>
+            <button type="button" class="btn-open-map-modal" id="btnOpenLiveMapModal">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+              <span>Live Rescue Map</span>
+            </button>
           </div>
 
-          <div class="filter-bar" id="missionFilterPills">
-            <button type="button" class="big-filter-btn active" data-filter="active">All Active</button>
-            <button type="button" class="big-filter-btn" data-filter="Critical">Critical Only</button>
-            <button type="button" class="big-filter-btn" data-filter="Processing">On the Way</button>
-            <button type="button" class="big-filter-btn" data-filter="Resolved">Rescued</button>
-          </div>
-
-          <div class="search-box-wrap">
-            <svg class="search-box-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" class="big-search-input" id="missionSearchInput" placeholder="Search resident name, street, or SOS ID...">
+          <div class="search-box-wrap" id="missionSearchWrap">
+            <button type="button" class="btn-search-filter" id="btnMissionFilter" title="Filter SOS Queue (All Active)" aria-label="Filter SOS Queue">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span class="filter-dot-badge"></span>
+            </button>
+            <input type="text" class="big-search-input" id="missionSearchInput" placeholder="Search name, street, or SOS ID...">
+            <svg class="search-box-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <div class="filter-popover-menu" id="missionFilterPopover">
+              <div class="filter-popover-title">Filter SOS Queue</div>
+              <button type="button" class="filter-opt-btn active" data-filter="active"><span>All Active</span><span class="filter-opt-check">&#10003;</span></button>
+              <button type="button" class="filter-opt-btn" data-filter="Critical"><span>Critical Only</span><span class="filter-opt-check">&#10003;</span></button>
+              <button type="button" class="filter-opt-btn" data-filter="Processing"><span>On the Way</span><span class="filter-opt-check">&#10003;</span></button>
+              <button type="button" class="filter-opt-btn" data-filter="Resolved"><span>Rescued</span><span class="filter-opt-check">&#10003;</span></button>
+            </div>
           </div>
 
           <div id="missionCardsContainer"></div>
         </section>
       </div>
 
-      <!-- RIGHT COLUMN: Live Rescue Map & Safe Drop-Off Centers -->
+      <!-- RIGHT COLUMN: Safe Drop-Off Centers -->
       <div>
-        <section class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">
-              <span class="panel-title-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-              </span>
-              <h2>Live Rescue Map (Brgy. Dalandanan)</h2>
-            </div>
-            <button type="button" class="btn-recenter-map" id="btnFitDalandanan">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-              <span>Reset Map View</span>
-            </button>
-          </div>
-
-          <div class="simple-legend-bar">
-            <span class="legend-pill"><span class="legend-dot" style="background:#ef4444;"></span> Trapped / Critical</span>
-            <span class="legend-pill"><span class="legend-dot" style="background:#f97316;"></span> Needs Supplies</span>
-            <span class="legend-pill"><span class="legend-dot" style="background:#16a34a;"></span> Safe Drop-Off Center</span>
-            <span class="legend-pill"><span class="legend-dashed-line"></span> Brgy. Dalandanan Boundary</span>
-          </div>
-
-          <div class="map-frame">
-            <div id="responderFieldMap"></div>
-          </div>
-        </section>
-
         <section class="card-panel" style="margin-bottom:0;">
           <div class="card-panel-header">
             <div class="card-panel-title">
@@ -707,6 +968,35 @@
     </div>
   </main>
 
+  <!-- Live Rescue Map Modal -->
+  <div class="map-modal-backdrop" id="liveMapModalBackdrop">
+    <div class="map-modal-card">
+      <div class="map-modal-head">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span>Live Rescue Map (Brgy. Dalandanan)</span>
+        </h2>
+        <div class="map-modal-head-actions">
+          <button type="button" class="btn-recenter-map" id="btnFitDalandanan" title="Reset Map View" aria-label="Reset Map View">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </button>
+          <button type="button" class="btn-close-map-modal" id="btnCloseLiveMapModal" title="Close Map" aria-label="Close Live Rescue Map">&times;</button>
+        </div>
+      </div>
+      <div class="map-modal-body">
+        <div class="simple-legend-bar">
+          <span class="legend-pill"><span class="legend-dot" style="background:#ef4444;"></span> Trapped / Critical</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#f97316;"></span> Needs Supplies</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#16a34a;"></span> Safe Drop-Off Center</span>
+          <span class="legend-pill"><span class="legend-dashed-line"></span> Brgy. Dalandanan Boundary</span>
+        </div>
+        <div class="map-frame">
+          <div id="responderFieldMap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../assets/js/data.js"></script>
   <script src="../assets/js/store.js"></script>
@@ -731,7 +1021,7 @@
     var unitLabel = (currentUser && currentUser.unit) ? currentUser.unit : activeUnitName;
     document.getElementById("responderUnitText").textContent = unitLabel;
     if (currentUser && currentUser.name) {
-      document.getElementById("responderSubLabel").textContent = "Signed in: " + currentUser.name + " (" + unitLabel + ")";
+      document.getElementById("responderSubLabel").textContent = currentUser.name;
     }
 
     document.getElementById("btnResponderLogout").onclick = function () {
@@ -739,27 +1029,37 @@
     };
 
     // Map Setup (Same GIS & DEM Flood Overlay as Admin Live Map)
-    var demZones = JuanMapGIS.cloneDemZones();
+    var demZones = (typeof JuanMapStore !== "undefined" && JuanMapStore.getElevationZones) ? JuanMapStore.getElevationZones() : JuanMapGIS.cloneDemZones();
     var fieldGis = JuanMapGIS.createDalandananMap("responderFieldMap", {
       fitPadding: [20, 20]
     });
     var fieldMap = fieldGis.map;
 
     var visibleDemTiers = { "tier-1": true, "tier-2": true, "tier-3": true, "tier-4": true };
-    if (typeof JuanMapDEM !== "undefined") {
-      JuanMapDEM.createLeafletOverlay({ opacity: 0.62, tiers: visibleDemTiers }).addTo(fieldMap);
+    var fieldDemOverlay = (typeof JuanMapDEM !== "undefined")
+      ? JuanMapDEM.createLeafletOverlay({ opacity: 0.62, tiers: visibleDemTiers }).addTo(fieldMap)
+      : null;
+    var fieldZoneGroup = L.layerGroup().addTo(fieldMap);
+    function renderResponderZones() {
+      fieldZoneGroup.clearLayers();
+      if (typeof JuanMapDEM !== "undefined" && JuanMapDEM.clearCache) {
+        JuanMapDEM.clearCache();
+        if (fieldDemOverlay && fieldDemOverlay.setUrl) fieldDemOverlay.setUrl(JuanMapDEM.renderDataUrl(visibleDemTiers));
+      }
+      demZones = (typeof JuanMapStore !== "undefined" && JuanMapStore.getElevationZones) ? JuanMapStore.getElevationZones() : JuanMapGIS.cloneDemZones();
+      for (var lz = 0; lz < demZones.length; lz++) {
+        var ldz = demZones[lz];
+        L.polygon(ldz.coords, {
+          color: ldz.color,
+          fillColor: ldz.color,
+          fillOpacity: 0.04,
+          weight: 1,
+          opacity: 0.45,
+          interactive: false
+        }).addTo(fieldZoneGroup);
+      }
     }
-    for (var lz = 0; lz < demZones.length; lz++) {
-      var ldz = demZones[lz];
-      L.polygon(ldz.coords, {
-        color: ldz.color,
-        fillColor: ldz.color,
-        fillOpacity: 0.04,
-        weight: 1,
-        opacity: 0.45,
-        interactive: false
-      }).addTo(fieldMap);
-    }
+    renderResponderZones();
     JuanMapGIS.attachDemInspector(fieldMap);
 
     for (var ec = 0; ec < JuanMapGIS.EVACUATION_CENTERS.length; ec++) {
@@ -776,23 +1076,48 @@
     var sosPinsGroup = L.layerGroup().addTo(fieldMap);
     var markersById = {};
 
+    var liveMapModalBackdrop = document.getElementById("liveMapModalBackdrop");
+    function openLiveMapModal(onReady) {
+      liveMapModalBackdrop.classList.add("open");
+      setTimeout(function () {
+        fieldMap.invalidateSize();
+        if (typeof onReady === "function") onReady();
+        else fieldGis.fit();
+      }, 40);
+    }
+    function closeLiveMapModal() {
+      liveMapModalBackdrop.classList.remove("open");
+    }
+
+    document.getElementById("btnOpenLiveMapModal").onclick = function () {
+      openLiveMapModal();
+    };
+    document.getElementById("btnCloseLiveMapModal").onclick = closeLiveMapModal;
+    liveMapModalBackdrop.addEventListener("click", function (e) {
+      if (e.target === liveMapModalBackdrop) closeLiveMapModal();
+    });
+
     document.getElementById("btnFitDalandanan").onclick = function () {
       fieldGis.fit();
     };
 
     function focusDropOff(lat, lng, title) {
-      fieldMap.setView([lat, lng], 17);
-      L.popup().setLatLng([lat, lng]).setContent("<strong>SAFE DROP-OFF CENTER:</strong><br>" + title).openOn(fieldMap);
-      document.getElementById("responderFieldMap").scrollIntoView({ behavior: "smooth", block: "center" });
+      openLiveMapModal(function () {
+        fieldMap.setView([lat, lng], 17);
+        L.popup().setLatLng([lat, lng]).setContent("<strong>SAFE DROP-OFF CENTER:</strong><br>" + escapeHtml(title)).openOn(fieldMap);
+      });
     }
 
     function locateSosOnMap(ticketId) {
       var mk = markersById[ticketId];
-      if (mk) {
-        fieldMap.setView(mk.getLatLng(), 17);
-        mk.openPopup();
-        document.getElementById("responderFieldMap").scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      openLiveMapModal(function () {
+        if (mk) {
+          fieldMap.setView(mk.getLatLng(), 17);
+          mk.openPopup();
+        } else {
+          fieldGis.fit();
+        }
+      });
     }
 
     // Store Helpers
@@ -860,17 +1185,46 @@
       return (Number(b.pingCount) || 1) - (Number(a.pingCount) || 1);
     }
 
-    // Filter Buttons
+    // Search Bar Filter Popover
     var currentFilter = "active";
-    var filterBtns = document.querySelectorAll("#missionFilterPills .big-filter-btn");
-    for (var fb = 0; fb < filterBtns.length; fb++) {
-      filterBtns[fb].onclick = function () {
-        for (var x = 0; x < filterBtns.length; x++) filterBtns[x].classList.remove("active");
+    var btnMissionFilter = document.getElementById("btnMissionFilter");
+    var missionFilterPopover = document.getElementById("missionFilterPopover");
+    var filterOptBtns = document.querySelectorAll("#missionFilterPopover .filter-opt-btn");
+
+    btnMissionFilter.onclick = function (e) {
+      e.stopPropagation();
+      var nextOpen = !missionFilterPopover.classList.contains("open");
+      missionFilterPopover.classList.toggle("open", nextOpen);
+      btnMissionFilter.classList.toggle("open", nextOpen);
+    };
+
+    for (var fb = 0; fb < filterOptBtns.length; fb++) {
+      filterOptBtns[fb].onclick = function (e) {
+        e.stopPropagation();
+        for (var x = 0; x < filterOptBtns.length; x++) filterOptBtns[x].classList.remove("active");
         this.classList.add("active");
         currentFilter = this.getAttribute("data-filter");
+        btnMissionFilter.classList.toggle("has-filter", currentFilter !== "active");
+        btnMissionFilter.title = "Filter SOS Queue (" + this.querySelector("span").textContent + ")";
+        missionFilterPopover.classList.remove("open");
+        btnMissionFilter.classList.remove("open");
         renderResponderScreen();
       };
     }
+
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest("#missionSearchWrap")) {
+        missionFilterPopover.classList.remove("open");
+        btnMissionFilter.classList.remove("open");
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        missionFilterPopover.classList.remove("open");
+        btnMissionFilter.classList.remove("open");
+        closeLiveMapModal();
+      }
+    });
 
     document.getElementById("missionSearchInput").oninput = renderResponderScreen;
 
@@ -913,7 +1267,7 @@
           "<strong>" + tk.id + " &bull; " + tk.residentName + "</strong><br>" +
           "Count: " + pCountTxt + "<br>" +
           "Location: " + tk.landmark + "<br>" +
-          "Status: " + (tk.status === "Processing" ? "Team On the Way" : "Waiting for Rescue")
+          "Status: " + (tk.status === "Processing" ? "Team On the Way" : "Waiting")
         ).addTo(sosPinsGroup);
         markersById[tk.id] = mk;
       }
@@ -951,7 +1305,7 @@
         var distLabel = dLowR === "critical" ? "TRAPPED / CRITICAL" : (dLowR.indexOf("relief") !== -1 ? "NEEDS SUPPLIES" : "SAFE / MONITORING");
         var distTagCls = dLowR === "critical" ? "tag-critical" : (dLowR.indexOf("relief") !== -1 ? "tag-relief" : "tag-safe");
 
-        var stBadgeTxt = r.status === "Reported" ? "Waiting for Rescue" : (r.status === "Processing" ? "On the Way" : "Rescued");
+        var stBadgeTxt = r.status === "Reported" ? "Waiting" : (r.status === "Processing" ? "On the Way" : "Rescued");
         var stBadgeCls = r.status === "Reported" ? "st-reported" : (r.status === "Processing" ? "st-processing" : "st-resolved");
 
         var vulnTagsHtml = "";
@@ -979,22 +1333,27 @@
         cardsHtml +=
           "<div class='mission-card " + cardCls + "'>" +
           "  <div class='mission-top'>" +
-          "    <div class='mission-id-title'>" + escapeHtml(r.id) + " &bull; " + escapeHtml(r.residentName) + "<span class='mission-meta-time'>" + escapeHtml(r.timestamp || "") + "</span></div>" +
+          "    <div class='mission-id-meta'>" + escapeHtml(r.id) + (r.timestamp ? " &bull; " + escapeHtml(r.timestamp) : "") + "</div>" +
           "    <span class='status-badge " + stBadgeCls + "'>" + stBadgeTxt + "</span>" +
           "  </div>" +
+          "  <div class='mission-resident-name'>" + escapeHtml(r.residentName) + "</div>" +
           "  <div class='badge-row'>" +
           "    <span class='pill-tag " + distTagCls + "'>" + distLabel + "</span>" +
           "    <span class='pill-tag tag-elev'>" + elevVal + "</span>" +
           vulnTagsHtml + pingHtml +
           "  </div>" +
-          "  <div class='mission-info-line'>" + iconPin + "<span><strong>Location:</strong> " + escapeHtml(r.landmark) + "</span></div>" +
-          "  <div class='mission-info-line'>" + iconUsers + "<span><strong>People to Rescue:</strong> " + peopleStr + " &bull; <strong>Team:</strong> " + escapeHtml(teamAssigned) + "</span></div>" +
-          "  <div class='vehicle-guide-box'>" + iconTruck + "<span>Recommended Vehicle: " + escapeHtml(recommendVehicle(r.elevation)) + "</span></div>" +
-          "  <div class='mission-actions-grid'>" +
-          "    <button type='button' class='act-btn btn-map-pin' onclick='locateSosOnMap(\"" + escapeHtml(r.id) + "\")'>" + iconPin + "<span>Show on Map</span></button>" +
-          "    <a class='act-btn btn-call-res' href='tel:" + escapeHtml(r.contact) + "'>" + iconPhone + "<span>Call " + escapeHtml(phoneFormatted) + "</span></a>" +
-          "    <button type='button' class='act-btn btn-accept-enroute' " + (isEnRoute || isResolved ? "disabled" : "") + " onclick='updateFieldMission(\"" + escapeHtml(r.id) + "\", \"Processing\")'>" + iconNav + "<span>" + (isEnRoute ? "Team On the Way" : "On the Way") + "</span></button>" +
-          "    <button type='button' class='act-btn btn-done-rescued' " + (isResolved ? "disabled" : "") + " onclick='updateFieldMission(\"" + escapeHtml(r.id) + "\", \"Resolved\")'>" + iconCheck + "<span>" + (isResolved ? "Marked Rescued" : "Mark Rescued") + "</span></button>" +
+          "  <div class='mission-info-line'>" + iconPin + "<span>" + escapeHtml(r.landmark) + "</span></div>" +
+          "  <div class='mission-info-line'>" + iconUsers + "<span><strong>" + peopleStr + "</strong> &bull; " + escapeHtml(teamAssigned) + "</span></div>" +
+          "  <div class='vehicle-guide-box'>" + iconTruck + "<span>" + escapeHtml(recommendVehicle(r.elevation)) + "</span></div>" +
+          "  <div class='mission-actions-stack'>" +
+          "    <div class='mission-actions-util'>" +
+          "      <button type='button' class='act-btn btn-map-pin' onclick='locateSosOnMap(\"" + escapeHtml(r.id) + "\")'>" + iconPin + "<span>Map</span></button>" +
+          "      <a class='act-btn btn-call-res' href='tel:" + escapeHtml(r.contact) + "'>" + iconPhone + "<span>" + escapeHtml(phoneFormatted) + "</span></a>" +
+          "    </div>" +
+          "    <div class='mission-actions-grid'>" +
+          "      <button type='button' class='act-btn btn-accept-enroute' " + (isEnRoute || isResolved ? "disabled" : "") + " onclick='updateFieldMission(\"" + escapeHtml(r.id) + "\", \"Processing\")'>" + iconNav + "<span>" + (isEnRoute ? "On the Way" : "On the Way") + "</span></button>" +
+          "      <button type='button' class='act-btn btn-done-rescued' " + (isResolved ? "disabled" : "") + " onclick='updateFieldMission(\"" + escapeHtml(r.id) + "\", \"Resolved\")'>" + iconCheck + "<span>" + (isResolved ? "Rescued" : "Mark Rescued") + "</span></button>" +
+          "    </div>" +
           "  </div>" +
           "</div>";
       }
@@ -1004,6 +1363,10 @@
 
     window.addEventListener("storage", function (e) {
       if (e.key === "juanmap_sos_tickets") renderResponderScreen();
+      if (e.key === "juanmap_elevation_zones") renderResponderZones();
+    });
+    window.addEventListener("resize", function () {
+      fieldMap.invalidateSize();
     });
 
     renderResponderScreen();

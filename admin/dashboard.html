@@ -291,7 +291,19 @@
     .dem-table-title strong { font-size: 12px; font-weight: 800; color: #111827; text-transform: uppercase; letter-spacing: 0.3px; }
     .dem-action-icons { display: inline-flex; gap: 6px; }
     .dem-mini-btn { width: 28px; height: 28px; border: 1px solid #d1d5db; border-radius: 7px; background-color: #ffffff; color: #4b5563; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
-    .dem-mini-btn:hover { border-color: #12497C; background-color: #eff6ff; color: #12497C; }
+    .dem-mini-btn:hover, .dem-mini-btn.is-editing { border-color: #12497C; background-color: #eff6ff; color: #12497C; }
+    .dem-reset-btn { height: 28px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #f8fafc; color: #334155; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .dem-reset-btn:hover { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+    .dem-shape-edit-bar { display: none; position: absolute; left: 10px; right: 54px; bottom: 12px; z-index: 600; background: rgba(15, 23, 42, 0.92); color: #ffffff; border-radius: 10px; padding: 9px 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35); align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .dem-shape-edit-bar.is-active { display: flex; }
+    .dem-shape-edit-info { font-size: 11.5px; line-height: 1.3; }
+    .dem-shape-edit-info strong { display: block; font-size: 12px; color: #93c5fd; }
+    .dem-shape-edit-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .dem-shape-btn { height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12); color: #ffffff; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .dem-shape-btn.is-save { background: #16a34a; border-color: #16a34a; }
+    .dem-shape-btn.is-save:hover { background: #15803d; }
+    .dem-vertex-handle { width: 12px; height: 12px; border-radius: 50%; background: #ffffff; border: 2.5px solid #12497C; box-shadow: 0 1px 4px rgba(15,23,42,0.4); cursor: grab; }
+    .dem-vertex-handle:active { cursor: grabbing; transform: scale(1.15); }
     .zone-label-wrap { display: inline-flex; align-items: center; gap: 7px; }
     .zone-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
     .zone-active-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background-color: #f3f4f6; color: #374151; white-space: nowrap; }
@@ -673,12 +685,26 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
             </button>
           </div>
+          <div class="dem-shape-edit-bar" id="demShapeEditBar">
+            <div class="dem-shape-edit-info">
+              <strong id="demShapeEditTitle">Editing Polygon Shape</strong>
+              <span id="demShapeEditHint">Drag white handles to reshape &bull; Click inside Dalandanan to add point</span>
+            </div>
+            <div class="dem-shape-edit-actions">
+              <button type="button" class="dem-shape-btn" onclick="undoDemShapeVertex()">Undo Point</button>
+              <button type="button" class="dem-shape-btn" onclick="cancelDemShapeEdit()">Cancel</button>
+              <button type="button" class="dem-shape-btn is-save" onclick="saveDemShapeEdit()">Save Shape</button>
+            </div>
+          </div>
         </div>
 
         <div class="blue-outline-card">
           <div class="dem-table-title">
             <strong id="demTableHeaderTitle">10M Resolution DEM Tiers &amp; Covered Streets</strong>
-            <span class="table-count-badge" id="demCoverageBadge">10m DEM</span>
+            <div style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="table-count-badge" id="demCoverageBadge">10m DEM</span>
+              <button type="button" class="dem-reset-btn" id="btnResetDemZones" onclick="resetAllDemZones()" title="Restore default 10m DEM zones">Reset Defaults</button>
+            </div>
           </div>
           <div style="overflow-x:auto;">
             <table>
@@ -1038,20 +1064,46 @@
       </div>
     </div>
 
-    <!-- Edit DEM Zone Covered Areas Modal -->
+    <!-- Edit Elevation Zone Modal -->
     <div class="jm-modal-backdrop" id="editZoneAreasModal">
       <div class="jm-modal-card">
         <div class="jm-modal-head">
-          <span id="editZoneAreasModalTitle">Edit Covered Areas</span>
+          <span id="editZoneAreasModalTitle">Edit Elevation Zone</span>
           <button type="button" class="popover-close-btn" style="color:#ffffff;" onclick="closeEditZoneAreasModal()">&times;</button>
         </div>
         <div class="jm-modal-body">
           <div style="font-size:11.5px; color:#4b5563;" id="editZoneAreasModalSub"></div>
-          <textarea class="jm-modal-textarea" id="editZoneAreasTextarea" placeholder="Enter streets, compounds, or landmarks covered by this elevation zone..."></textarea>
+          <div class="qd-grid-2">
+            <div class="qd-field">
+              <label for="editZoneLabelInput">Zone Tier Name</label>
+              <input type="text" id="editZoneLabelInput" placeholder="e.g. Zone 1 (Critical)">
+            </div>
+            <div class="qd-field">
+              <label for="editZoneElevInput">Elevation Range</label>
+              <input type="text" id="editZoneElevInput" placeholder="e.g. 1.6m - 2.9m ASL">
+            </div>
+          </div>
+          <div class="qd-grid-2">
+            <div class="qd-field">
+              <label for="editZonePriorityInput">Priority Rule</label>
+              <input type="text" id="editZonePriorityInput" placeholder="e.g. Rank 1 (Immediate)">
+            </div>
+            <div class="qd-field">
+              <label for="editZoneColorInput">Zone Color</label>
+              <input type="color" id="editZoneColorInput" value="#ef4444" style="height:36px; padding:2px 4px; cursor:pointer;">
+            </div>
+          </div>
+          <div class="qd-field">
+            <label for="editZoneAreasTextarea">Covered Streets / Landmarks</label>
+            <textarea class="jm-modal-textarea" id="editZoneAreasTextarea" placeholder="Enter streets, compounds, or landmarks covered by this elevation zone..."></textarea>
+          </div>
         </div>
-        <div class="jm-modal-foot">
-          <button type="button" class="jm-btn-ghost" onclick="closeEditZoneAreasModal()">Cancel</button>
-          <button type="button" class="jm-btn-primary" id="btnSaveZoneAreas">Save Areas</button>
+        <div class="jm-modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="jm-btn-ghost" id="btnEditShapeFromModal" style="border-color:#12497C; color:#12497C;">Edit Shape on Map</button>
+          <div style="display:inline-flex; gap:8px;">
+            <button type="button" class="jm-btn-ghost" onclick="closeEditZoneAreasModal()">Cancel</button>
+            <button type="button" class="jm-btn-primary" id="btnSaveZoneAreas">Save Zone</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1298,7 +1350,9 @@
       navBtns[i].onclick = function () { switchAdminView(this.getAttribute("data-view")); };
     }
 
-    var demZones = JuanMapGIS.cloneDemZones();
+    var demZones = (typeof JuanMapStore !== "undefined" && JuanMapStore.getElevationZones)
+      ? JuanMapStore.getElevationZones()
+      : JuanMapGIS.cloneDemZones();
 
     var liveGis = JuanMapGIS.createDalandananMap("adminLiveMap", {
       zoomControl: false,
@@ -1595,8 +1649,9 @@
     });
     var demMap = demGis.map;
 
+    var demOverlay = null;
     if (typeof JuanMapDEM !== "undefined") {
-      JuanMapDEM.createLeafletOverlay({ opacity: 0.72 }).addTo(demMap);
+      demOverlay = JuanMapDEM.createLeafletOverlay({ opacity: 0.72 }).addTo(demMap);
       var demStats = JuanMapDEM.getCoverageStats();
       var titleEl = document.getElementById("demTableHeaderTitle");
       var badgeEl = document.getElementById("demCoverageBadge");
@@ -1620,6 +1675,49 @@
     var editingDemZoneId = "";
     var editZoneAreasModal = document.getElementById("editZoneAreasModal");
     var editZoneAreasTextarea = document.getElementById("editZoneAreasTextarea");
+    var editZoneLabelInput = document.getElementById("editZoneLabelInput");
+    var editZoneElevInput = document.getElementById("editZoneElevInput");
+    var editZonePriorityInput = document.getElementById("editZonePriorityInput");
+    var editZoneColorInput = document.getElementById("editZoneColorInput");
+
+    // Interactive polygon shape editor state for #elevationDemMap
+    var shapingZoneId = "";
+    var shapingDraftCoords = [];
+    var shapingOriginalCoords = [];
+    var shapingVertexMarkers = [];
+    var shapingVertexGroup = L.layerGroup().addTo(demMap);
+    var demShapeEditBar = document.getElementById("demShapeEditBar");
+    var demShapeEditTitle = document.getElementById("demShapeEditTitle");
+    var demShapeEditHint = document.getElementById("demShapeEditHint");
+
+    function syncPolygonLayer(dz) {
+      if (demPolygons[dz.id]) {
+        demPolygons[dz.id].setLatLngs(dz.coords);
+        demPolygons[dz.id].setStyle({ color: dz.color, fillColor: dz.color });
+        demPolygons[dz.id].setPopupContent("<strong>" + escapeHtml(dz.tierLabel) + "</strong><br>Elevation: " + escapeHtml(dz.elev) + "<br>Areas: " + escapeHtml(dz.covered));
+      }
+      if (liveZonePolygons[dz.id]) {
+        liveZonePolygons[dz.id].setLatLngs(dz.coords);
+        liveZonePolygons[dz.id].setStyle({ color: dz.color, fillColor: dz.color });
+        liveZonePolygons[dz.id].setPopupContent("<strong>" + escapeHtml(dz.tierLabel) + "</strong><br>Elevation: " + escapeHtml(dz.elev) + "<br>Under this zone: " + escapeHtml(dz.covered));
+      }
+    }
+
+    function refreshDemOverlays() {
+      if (typeof JuanMapDEM === "undefined") return;
+      JuanMapDEM.clearCache();
+      if (demOverlay && demOverlay.setUrl) demOverlay.setUrl(JuanMapDEM.renderDataUrl());
+      if (liveDemOverlay && liveDemOverlay.setUrl) liveDemOverlay.setUrl(JuanMapDEM.renderDataUrl(visibleDemTiers));
+    }
+
+    function reloadDemZonesFromStore() {
+      demZones = (typeof JuanMapStore !== "undefined" && JuanMapStore.getElevationZones)
+        ? JuanMapStore.getElevationZones()
+        : JuanMapGIS.cloneDemZones();
+      for (var i = 0; i < demZones.length; i++) syncPolygonLayer(demZones[i]);
+      refreshDemOverlays();
+      refreshAllAdminViews();
+    }
 
     function closeEditZoneAreasModal() {
       editingDemZoneId = "";
@@ -1630,31 +1728,48 @@
       for (var i = 0; i < demZones.length; i++) {
         if (demZones[i].id === zoneId) {
           editingDemZoneId = zoneId;
-          document.getElementById("editZoneAreasModalTitle").textContent = "Edit Covered Areas • " + demZones[i].tierLabel;
-          document.getElementById("editZoneAreasModalSub").textContent = "Elevation: " + demZones[i].elev + " • Priority: " + demZones[i].priority;
-          editZoneAreasTextarea.value = demZones[i].covered;
+          document.getElementById("editZoneAreasModalTitle").textContent = "Edit Elevation Zone \u2022 " + demZones[i].tierLabel;
+          document.getElementById("editZoneAreasModalSub").textContent = "Update tier thresholds, priority rule, color, and covered streets.";
+          editZoneLabelInput.value = demZones[i].tierLabel || "";
+          editZoneElevInput.value = demZones[i].elev || "";
+          editZonePriorityInput.value = demZones[i].priority || "";
+          editZoneColorInput.value = demZones[i].color || "#ef4444";
+          editZoneAreasTextarea.value = demZones[i].covered || "";
           editZoneAreasModal.classList.add("open");
-          setTimeout(function () { editZoneAreasTextarea.focus(); }, 40);
+          setTimeout(function () { editZoneLabelInput.focus(); }, 40);
           break;
         }
       }
     }
 
+    document.getElementById("btnEditShapeFromModal").onclick = function () {
+      var targetId = editingDemZoneId;
+      closeEditZoneAreasModal();
+      if (targetId) startDemShapeEdit(targetId);
+    };
+
     document.getElementById("btnSaveZoneAreas").onclick = function () {
-      var updated = editZoneAreasTextarea.value.trim();
-      if (!editingDemZoneId || !updated) return;
+      var updatedLabel = editZoneLabelInput.value.trim();
+      var updatedElev = editZoneElevInput.value.trim();
+      var updatedPriority = editZonePriorityInput.value.trim();
+      var updatedColor = editZoneColorInput.value || "#ef4444";
+      var updatedCovered = editZoneAreasTextarea.value.trim();
+      if (!editingDemZoneId || !updatedLabel || !updatedCovered) return;
       for (var i = 0; i < demZones.length; i++) {
         if (demZones[i].id === editingDemZoneId) {
-          demZones[i].covered = updated;
-          if (demPolygons[demZones[i].id]) {
-            demPolygons[demZones[i].id].setPopupContent("<strong>" + demZones[i].tierLabel + "</strong><br>Elevation: " + demZones[i].elev + "<br>Areas: " + updated);
-          }
-          if (liveZonePolygons[demZones[i].id]) {
-            liveZonePolygons[demZones[i].id].setPopupContent("<strong>" + demZones[i].tierLabel + "</strong><br>Elevation: " + demZones[i].elev + "<br>Under this zone: " + updated);
-          }
+          demZones[i].tierLabel = updatedLabel;
+          demZones[i].elev = updatedElev || demZones[i].elev;
+          demZones[i].priority = updatedPriority || demZones[i].priority;
+          demZones[i].color = updatedColor;
+          demZones[i].covered = updatedCovered;
+          syncPolygonLayer(demZones[i]);
           break;
         }
       }
+      if (typeof JuanMapStore !== "undefined" && JuanMapStore.saveElevationZones) {
+        JuanMapStore.saveElevationZones(demZones);
+      }
+      refreshDemOverlays();
       closeEditZoneAreasModal();
       refreshAllAdminViews();
     };
@@ -1662,6 +1777,151 @@
     editZoneAreasModal.addEventListener("click", function (e) {
       if (e.target === editZoneAreasModal) closeEditZoneAreasModal();
     });
+
+    function clearShapingHandles() {
+      shapingVertexGroup.clearLayers();
+      shapingVertexMarkers = [];
+    }
+
+    function renderShapingHandles(zoneObj) {
+      clearShapingHandles();
+      var handleIcon = L.divIcon({
+        className: "",
+        html: "<div class='dem-vertex-handle' style='border-color:" + (zoneObj.color || "#12497C") + ";'></div>",
+        iconSize: [12, 12],
+        iconAnchor: [6, 6]
+      });
+
+      for (var idx = 0; idx < shapingDraftCoords.length; idx++) {
+        (function (vIdx) {
+          var pt = shapingDraftCoords[vIdx];
+          var mk = L.marker([pt[0], pt[1]], { draggable: true, icon: handleIcon }).addTo(shapingVertexGroup);
+          mk.on("drag", function (ev) {
+            var ll = ev.target.getLatLng();
+            if (!JuanMapGIS.isPointInDalandanan(ll.lat, ll.lng)) {
+              demShapeEditHint.textContent = "Point must stay inside Barangay Dalandanan boundary.";
+              return;
+            }
+            shapingDraftCoords[vIdx] = [Number(ll.lat.toFixed(6)), Number(ll.lng.toFixed(6))];
+            if (demPolygons[zoneObj.id]) demPolygons[zoneObj.id].setLatLngs(shapingDraftCoords);
+          });
+          mk.on("dragend", function (ev) {
+            var ll = ev.target.getLatLng();
+            if (!JuanMapGIS.isPointInDalandanan(ll.lat, ll.lng)) {
+              var prev = shapingDraftCoords[vIdx];
+              ev.target.setLatLng([prev[0], prev[1]]);
+              demShapeEditHint.textContent = "Reverted point: outside Barangay Dalandanan boundary.";
+            } else {
+              shapingDraftCoords[vIdx] = [Number(ll.lat.toFixed(6)), Number(ll.lng.toFixed(6))];
+              if (demPolygons[zoneObj.id]) demPolygons[zoneObj.id].setLatLngs(shapingDraftCoords);
+              demShapeEditHint.textContent = "Drag white handles to reshape \u2022 Click inside Dalandanan to add point";
+            }
+          });
+          shapingVertexMarkers.push(mk);
+        })(idx);
+      }
+    }
+
+    function startDemShapeEdit(zoneId) {
+      if (shapingZoneId) cancelDemShapeEdit();
+      var zoneObj = null;
+      for (var i = 0; i < demZones.length; i++) {
+        if (demZones[i].id === zoneId) { zoneObj = demZones[i]; break; }
+      }
+      if (!zoneObj) return;
+      shapingZoneId = zoneId;
+      focusedDemZoneId = zoneId;
+      var baseCoords = (zoneObj.isCustomShape && zoneObj.coords && zoneObj.coords.length >= 3)
+        ? zoneObj.coords
+        : ((typeof JuanMapDEM !== "undefined" && JuanMapDEM.getTierEnvelopePolygon) ? JuanMapDEM.getTierEnvelopePolygon(zoneObj.tierKey) : zoneObj.coords);
+      shapingOriginalCoords = (zoneObj.coords || []).map(function (pt) { return [pt[0], pt[1]]; });
+      shapingDraftCoords = (baseCoords || []).map(function (pt) { return [pt[0], pt[1]]; });
+
+      if (demPolygons[zoneId]) {
+        demPolygons[zoneId].setLatLngs(shapingDraftCoords);
+        demPolygons[zoneId].setStyle({ weight: 2.8, fillOpacity: 0.2, opacity: 0.9 });
+        demMap.fitBounds(demPolygons[zoneId].getBounds(), { padding: [26, 26] });
+      }
+      renderShapingHandles(zoneObj);
+      demShapeEditTitle.textContent = "Editing Shape: " + zoneObj.tierLabel + " (" + shapingDraftCoords.length + " pts)";
+      demShapeEditHint.textContent = "Drag white handles to reshape \u2022 Click inside Dalandanan to add point";
+      demShapeEditBar.classList.add("is-active");
+      refreshAllAdminViews();
+    }
+
+    function undoDemShapeVertex() {
+      if (!shapingZoneId || shapingDraftCoords.length <= 3) {
+        demShapeEditHint.textContent = "A zone polygon needs at least 3 points.";
+        return;
+      }
+      var zoneObj = demZones.find(function (z) { return z.id === shapingZoneId; });
+      if (!zoneObj) return;
+      shapingDraftCoords.pop();
+      if (demPolygons[shapingZoneId]) demPolygons[shapingZoneId].setLatLngs(shapingDraftCoords);
+      renderShapingHandles(zoneObj);
+      demShapeEditTitle.textContent = "Editing Shape: " + zoneObj.tierLabel + " (" + shapingDraftCoords.length + " pts)";
+    }
+
+    function cancelDemShapeEdit() {
+      if (!shapingZoneId) return;
+      var zId = shapingZoneId;
+      shapingZoneId = "";
+      clearShapingHandles();
+      if (demPolygons[zId]) {
+        demPolygons[zId].setLatLngs(shapingOriginalCoords);
+        demPolygons[zId].setStyle({ fillOpacity: 0.05, weight: 1, opacity: 0.45 });
+      }
+      demShapeEditBar.classList.remove("is-active");
+      refreshAllAdminViews();
+    }
+
+    function saveDemShapeEdit() {
+      if (!shapingZoneId) return;
+      for (var i = 0; i < demZones.length; i++) {
+        if (demZones[i].id === shapingZoneId) {
+          demZones[i].coords = shapingDraftCoords.map(function (pt) { return [pt[0], pt[1]]; });
+          demZones[i].isCustomShape = true;
+          syncPolygonLayer(demZones[i]);
+          if (demPolygons[demZones[i].id]) {
+            demPolygons[demZones[i].id].setStyle({ fillOpacity: 0.05, weight: 1, opacity: 0.45 });
+          }
+          break;
+        }
+      }
+      if (typeof JuanMapStore !== "undefined" && JuanMapStore.saveElevationZones) {
+        JuanMapStore.saveElevationZones(demZones);
+      }
+      refreshDemOverlays();
+      shapingZoneId = "";
+      clearShapingHandles();
+      demShapeEditBar.classList.remove("is-active");
+      refreshAllAdminViews();
+    }
+
+    demMap.on("click", function (e) {
+      if (!shapingZoneId) return;
+      if (!JuanMapGIS.isPointInDalandanan(e.latlng.lat, e.latlng.lng)) {
+        demShapeEditHint.textContent = "Cannot add point outside Barangay Dalandanan boundary.";
+        return;
+      }
+      var zoneObj = demZones.find(function (z) { return z.id === shapingZoneId; });
+      if (!zoneObj) return;
+      shapingDraftCoords.push([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]);
+      if (demPolygons[shapingZoneId]) demPolygons[shapingZoneId].setLatLngs(shapingDraftCoords);
+      renderShapingHandles(zoneObj);
+      demShapeEditTitle.textContent = "Editing Shape: " + zoneObj.tierLabel + " (" + shapingDraftCoords.length + " pts)";
+    });
+
+    function resetAllDemZones() {
+      if (shapingZoneId) cancelDemShapeEdit();
+      if (!confirm("Reset all Elevation Zones and shapes back to the 10m NOAH DEM defaults?")) return;
+      demZones = (typeof JuanMapStore !== "undefined" && JuanMapStore.resetElevationZones)
+        ? JuanMapStore.resetElevationZones()
+        : JuanMapGIS.cloneDemZones();
+      for (var i = 0; i < demZones.length; i++) syncPolygonLayer(demZones[i]);
+      refreshDemOverlays();
+      resetDemMapView();
+    }
 
     function resetDemMapView() {
       focusedDemZoneId = "";
@@ -2143,7 +2403,8 @@
           "  <td>" + escapeHtml(dz.covered) + "</td>" +
           "  <td class='col-center'><span class='zone-active-pill" + (cnt > 0 ? " has-sos" : "") + "'>" + cnt + " Active</span></td>" +
           "  <td class='col-center'><div class='dem-action-icons'>" +
-          "    <button type='button' class='dem-mini-btn' title='Edit Covered Streets' onclick='editDemCoveredAreas(\"" + dz.id + "\")'><svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/></svg></button>" +
+          "    <button type='button' class='dem-mini-btn' title='Edit Zone Details' onclick='editDemCoveredAreas(\"" + dz.id + "\")'><svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'/></svg></button>" +
+          "    <button type='button' class='dem-mini-btn" + (shapingZoneId === dz.id ? " is-editing" : "") + "' title='Edit Shape on Map' onclick='startDemShapeEdit(\"" + dz.id + "\")'><svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><polygon points='12 2 22 8.5 18 21 6 21 2 8.5 12 2'/></svg></button>" +
           "    <button type='button' class='dem-mini-btn' title='Zoom Zone on Map' onclick='focusDemPolygon(\"" + dz.id + "\")'><svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/></svg></button>" +
           "  </div></td>" +
           "</tr>";

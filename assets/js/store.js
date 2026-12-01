@@ -15,6 +15,7 @@ var JuanMapStore = (function () {
   var SESSION_KEY = "juanmap_current_user";
   var BROADCASTS_KEY = "juanmap_broadcasts";
   var FLEETS_KEY = "juanmap_rescue_fleets";
+  var DEM_ZONES_KEY = "juanmap_elevation_zones";
 
   // Converts any PH phone format ((+63) 9..., +639..., 09...) into a standard 11-digit 09XXXXXXXXX string
   function normalizePhone(raw) {
@@ -767,6 +768,27 @@ var JuanMapStore = (function () {
     localStorage.removeItem(SESSION_KEY);
   }
 
+  function getElevationZones() {
+    try {
+      var raw = localStorage.getItem(DEM_ZONES_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return (typeof JuanMapGIS !== "undefined" && JuanMapGIS.cloneDemZones) ? JuanMapGIS.cloneDemZones() : [];
+  }
+
+  function saveElevationZones(zones) {
+    if (!Array.isArray(zones)) return;
+    localStorage.setItem(DEM_ZONES_KEY, JSON.stringify(zones));
+  }
+
+  function resetElevationZones() {
+    localStorage.removeItem(DEM_ZONES_KEY);
+    return (typeof JuanMapGIS !== "undefined" && JuanMapGIS.cloneDemZones) ? JuanMapGIS.cloneDemZones() : [];
+  }
+
   return {
     normalizePhone: normalizePhone,
     isValidPHMobile: isValidPHMobile,
@@ -793,6 +815,9 @@ var JuanMapStore = (function () {
     addFleet: addFleet,
     updateFleet: updateFleet,
     removeFleet: removeFleet,
+    getElevationZones: getElevationZones,
+    saveElevationZones: saveElevationZones,
+    resetElevationZones: resetElevationZones,
     getCurrentUser: getCurrentUser,
     getMyReports: getMyReports,
     login: login,

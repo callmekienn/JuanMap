@@ -408,7 +408,7 @@ var JuanMapGIS = (function () {
         covered: z.covered,
         tierKey: z.tierKey,
         color: z.color,
-        coords: z.coords
+        coords: (z.coords || []).map(function (pt) { return [pt[0], pt[1]]; })
       };
     });
   }
