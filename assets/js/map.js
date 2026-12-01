@@ -86,22 +86,23 @@ var JuanMapGIS = (function () {
 
   // Verified Streets, Compounds & Landmarks strictly inside Brgy. Dalandanan (for instant & fallback geocoding)
   var DALANDANAN_PLACES = [
-    { name: "Dalandanan Barangay Hall", aliases: ["brgy hall", "barangay hall", "bulwagan"], lat: 14.70424, lng: 120.96122 },
+    { name: "Dalandanan Barangay Hall", aliases: ["brgy hall", "brgy. hall", "barangay hall", "bulwagan", "event space", "dal. event", "dal event", "covered court"], lat: 14.70424, lng: 120.96122 },
     { name: "Dalandanan Elementary School", aliases: ["elementary", "dalandanan elem", "elem school"], lat: 14.70455, lng: 120.96420 },
     { name: "Dalandanan National High School", aliases: ["nhs", "high school", "dnhs"], lat: 14.70892, lng: 120.95704 },
     { name: "Dalandanan Health Center", aliases: ["health center", "clinic"], lat: 14.70412, lng: 120.96148 },
     { name: "MacArthur Highway, Brgy. Dalandanan", aliases: ["macarthur", "mcarthur", "highway", "hwy"], lat: 14.70424, lng: 120.96122 },
-    { name: "Felo II St., Brgy. Dalandanan", aliases: ["felo", "felo 1", "felo 2", "felo ii", "felo i", "tullahan"], lat: 14.70165, lng: 120.95815 },
-    { name: "E. Esteban North St., Brgy. Dalandanan", aliases: ["esteban north", "e. esteban", "esteban"], lat: 14.71000, lng: 120.95383 },
+    { name: "Felo II St., Brgy. Dalandanan", aliases: ["felo", "felo 1", "felo 2", "felo ii", "felo i", "tullahan", "riverbank", "creekside"], lat: 14.70165, lng: 120.95815 },
+    { name: "San Simon / Felo I Border, Brgy. Dalandanan", aliases: ["san simon"], lat: 14.70085, lng: 120.95905 },
+    { name: "E. Esteban North St., Brgy. Dalandanan", aliases: ["esteban north", "e. esteban", "e esteban", "esteban"], lat: 14.71000, lng: 120.95383 },
     { name: "E. Esteban South St., Brgy. Dalandanan", aliases: ["esteban south", "valenzuela institute"], lat: 14.70728, lng: 120.95597 },
-    { name: "G. Lazaro St., Brgy. Dalandanan", aliases: ["lazaro", "g. lazaro"], lat: 14.70819, lng: 120.95685 },
-    { name: "C. Santiago St., Brgy. Dalandanan", aliases: ["santiago", "c. santiago"], lat: 14.70680, lng: 120.96201 },
+    { name: "G. Lazaro St., Brgy. Dalandanan", aliases: ["lazaro", "g. lazaro", "g lazaro"], lat: 14.70819, lng: 120.95685 },
+    { name: "C. Santiago St., Brgy. Dalandanan", aliases: ["santiago", "c. santiago", "c santiago"], lat: 14.70680, lng: 120.96201 },
     { name: "Villanueva St., Sumilang Subd.", aliases: ["villanueva"], lat: 14.70417, lng: 120.96368 },
     { name: "Sumilang Subdivision, Brgy. Dalandanan", aliases: ["sumilang"], lat: 14.70418, lng: 120.96366 },
     { name: "Del Mar Compound, Brgy. Dalandanan", aliases: ["del mar"], lat: 14.70326, lng: 120.96388 },
     { name: "Santa Monica Compound 2, Brgy. Dalandanan", aliases: ["santa monica", "sta monica", "sta. monica"], lat: 14.69941, lng: 120.96508 },
     { name: "San Diego 3rd St., Del Mar Compound", aliases: ["san diego"], lat: 14.70216, lng: 120.96699 },
-    { name: "Deato Subdivision / Tiwala St.", aliases: ["deato", "tiwala", "pasolo"], lat: 14.71246, lng: 120.95172 }
+    { name: "Deato Subdivision / Tiwala St.", aliases: ["deato", "tiwala", "pasolo"], lat: 14.71246, lng: 120.95250 }
   ];
 
   // DEM Elevation & Flood Risk Zones calibrated to real Copernicus + SRTM terrain in Brgy. Dalandanan
@@ -280,6 +281,32 @@ var JuanMapGIS = (function () {
       return { lat: bestPlace.lat, lng: bestPlace.lng, label: bestPlace.name, source: "Brgy. Dalandanan Street Index" };
     }
     return null;
+  }
+
+  function resolveTicketLocation(landmark, zone, distressLevel) {
+    var local = matchLocalPlace(landmark);
+    if (local) {
+      return {
+        lat: local.lat,
+        lng: local.lng,
+        label: local.label,
+        elevation: estimateElevation(local.lat, local.lng)
+      };
+    }
+    var z = (zone || "").toLowerCase();
+    var d = (distressLevel || "").toLowerCase();
+    var pt;
+    if (z.indexOf("zone 2") !== -1 || d.indexOf("relief") !== -1) {
+      pt = { lat: 14.71000, lng: 120.95383, label: "E. Esteban North St., Brgy. Dalandanan" };
+    } else if (z.indexOf("zone 3") !== -1) {
+      pt = { lat: 14.70680, lng: 120.96201, label: "C. Santiago St., Brgy. Dalandanan" };
+    } else if (z.indexOf("zone 4") !== -1 || d === "safe") {
+      pt = { lat: 14.70424, lng: 120.96122, label: "Dalandanan Barangay Hall" };
+    } else {
+      pt = { lat: 14.70165, lng: 120.95815, label: "Felo II St., Brgy. Dalandanan" };
+    }
+    pt.elevation = estimateElevation(pt.lat, pt.lng);
+    return pt;
   }
 
   function geocodeAddress(rawQuery, callback) {
@@ -494,6 +521,8 @@ var JuanMapGIS = (function () {
     describeAreaSimply: describeAreaSimply,
     getZoneLabel: getZoneLabel,
     findNearestPlace: findNearestPlace,
+    matchLocalPlace: matchLocalPlace,
+    resolveTicketLocation: resolveTicketLocation,
     geocodeAddress: geocodeAddress,
     attachDemInspector: attachDemInspector,
     fitDalandanan: fitDalandanan,

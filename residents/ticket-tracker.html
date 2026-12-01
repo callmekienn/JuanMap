@@ -1039,10 +1039,10 @@
 
           <div class="evac-item" style="margin-bottom:0;">
             <div>
-              <strong>Dalandanan National High School</strong>
-              <span>25 G. Lazaro St. &bull; Designated Evacuation Center</span>
+              <strong>Dalandanan Elementary School</strong>
+              <span>Villanueva St., Sumilang Subd. &bull; Elevated Evacuation Center</span>
             </div>
-            <button type="button" class="btn-show-evac" onclick="pointToSafeCenter(14.70892, 120.95704, 'Dalandanan National High School')">
+            <button type="button" class="btn-show-evac" onclick="pointToSafeCenter(14.70455, 120.96420, 'Dalandanan Elementary School')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <span>Show on Map</span>
             </button>
@@ -1145,7 +1145,11 @@
         <div class="two-col-inputs">
           <div class="field-group">
             <label for="resLandmarkInput">Street or Nearest Landmark</label>
-            <input type="text" class="big-input" id="resLandmarkInput" placeholder="e.g. Near Tullahan Creek / Felo St.">
+            <div style="display:flex; gap:6px; align-items:stretch;">
+              <input type="text" class="big-input" id="resLandmarkInput" list="dalandananAddressList" placeholder="e.g. Felo II St., G. Lazaro St., Sumilang Subd." style="flex:1; min-width:0;">
+              <button type="button" id="btnPinTypedAddress" title="Pin typed address on map" style="padding:0 12px; border-radius:10px; border:1.5px solid #12497C; background:#eff6ff; color:#12497C; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap;">Pin Address</button>
+            </div>
+            <datalist id="dalandananAddressList"></datalist>
           </div>
 
           <div class="field-group">
@@ -1330,28 +1334,100 @@
     }
 
     // Pinned Resident Location (Default inside Zone 1: Felo II St., Brgy. Dalandanan)
-    var userLat = 14.70156;
-    var userLng = 120.95794;
+    var userLat = 14.70165;
+    var userLng = 120.95815;
+    var pinSource = "default";
+    var lastGeocodedAddress = "";
     var residentPin = L.circleMarker([userLat, userLng], {
       radius: 12, color: "#ffffff", weight: 3, fillColor: "#ef4444", fillOpacity: 1
     }).bindPopup("<strong>Your Pinned Location</strong><br><small>Brgy. Dalandanan</small>").addTo(simpleMap);
 
-    function estimateElevation(lat) {
-      return JuanMapGIS.estimateElevation(lat);
+    function estimateElevation(lat, lng) {
+      return JuanMapGIS.estimateElevation(lat, lng !== undefined ? lng : userLng);
     }
 
-    function describeAreaSimply(lat) {
-      return JuanMapGIS.describeAreaSimply(lat);
+    function describeAreaSimply(lat, lng) {
+      return JuanMapGIS.describeAreaSimply(lat, lng !== undefined ? lng : userLng);
     }
 
     function setResidentPin(lat, lng, customText) {
       userLat = Number(lat.toFixed(5));
       userLng = Number(lng.toFixed(5));
       residentPin.setLatLng([userLat, userLng]);
-      var desc = customText || describeAreaSimply(userLat);
+      var desc = customText || describeAreaSimply(userLat, userLng);
       document.getElementById("gpsLocationSummary").innerHTML =
         "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z'/><circle cx='12' cy='10' r='3'/></svg>" +
         "<span><strong>Pinned Map Location:</strong> " + escapeHtml(desc) + "</span>";
+    }
+
+    // Populate Dalandanan address suggestions & wire address geocoding
+    var resLandmarkEl = document.getElementById("resLandmarkInput");
+    var dalandananListEl = document.getElementById("dalandananAddressList");
+    if (dalandananListEl && typeof JuanMapGIS !== "undefined" && Array.isArray(JuanMapGIS.PLACES)) {
+      var optsHtml = "";
+      for (var pi = 0; pi < JuanMapGIS.PLACES.length; pi++) {
+        optsHtml += "<option value='" + escapeHtml(JuanMapGIS.PLACES[pi].name) + "'>";
+      }
+      dalandananListEl.innerHTML = optsHtml;
+    }
+    if (resLandmarkEl && currentUser && currentUser.address && !resLandmarkEl.value.trim()) {
+      resLandmarkEl.value = currentUser.address;
+    }
+
+    function pinTypedResidentAddress(opts, doneCb) {
+      opts = opts || {};
+      var q = resLandmarkEl ? resLandmarkEl.value.trim() : "";
+      if (!q || typeof JuanMapGIS === "undefined" || !JuanMapGIS.geocodeAddress) {
+        if (typeof doneCb === "function") doneCb(false);
+        return;
+      }
+      var btnPin = document.getElementById("btnPinTypedAddress");
+      if (btnPin) btnPin.textContent = "Finding...";
+      JuanMapGIS.geocodeAddress(q, function (res) {
+        if (btnPin) btnPin.textContent = "Pin Address";
+        if (res && res.found && JuanMapGIS.isPointInDalandanan(res.lat, res.lng)) {
+          pinSource = "address";
+          lastGeocodedAddress = q.toLowerCase();
+          var zoneDesc = describeAreaSimply(res.lat, res.lng);
+          setResidentPin(res.lat, res.lng, res.label + " — " + zoneDesc);
+          residentPin.setPopupContent("<strong>Pinned Address:</strong><br>" + escapeHtml(res.label) + "<br><small>" + escapeHtml(zoneDesc) + "</small>");
+          if (opts.pan !== false) {
+            simpleMap.setView([res.lat, res.lng], 17);
+            if (opts.openPopup !== false) residentPin.openPopup();
+          }
+          if (typeof doneCb === "function") doneCb(true);
+        } else {
+          if (opts.alertOnFail) {
+            showResidentModal({
+              type: "warning",
+              title: "Address Not Found in Brgy. Dalandanan",
+              message: (res && res.message) || "Please pick a street from the suggestions or tap directly on the Brgy. Dalandanan map."
+            });
+          }
+          if (typeof doneCb === "function") doneCb(false);
+        }
+      });
+    }
+
+    var btnPinTypedAddress = document.getElementById("btnPinTypedAddress");
+    if (btnPinTypedAddress) {
+      btnPinTypedAddress.addEventListener("click", function () {
+        pinTypedResidentAddress({ pan: true, openPopup: true, alertOnFail: true });
+      });
+    }
+    if (resLandmarkEl) {
+      resLandmarkEl.addEventListener("change", function () {
+        if (this.value.trim()) pinTypedResidentAddress({ pan: true, openPopup: false, alertOnFail: false });
+      });
+      resLandmarkEl.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          pinTypedResidentAddress({ pan: true, openPopup: true, alertOnFail: true });
+        }
+      });
+      if (resLandmarkEl.value.trim()) {
+        pinTypedResidentAddress({ pan: false, openPopup: false, alertOnFail: false });
+      }
     }
 
     simpleMap.on("click", function (e) {
@@ -1362,8 +1438,9 @@
           .openOn(simpleMap);
         return;
       }
+      pinSource = "map";
       setResidentPin(e.latlng.lat, e.latlng.lng);
-      residentPin.openPopup();
+      residentPin.setPopupContent("<strong>Your Pinned Location</strong><br><small>Brgy. Dalandanan</small>").openPopup();
     });
 
     function pointToSafeCenter(lat, lng, label) {
@@ -1393,6 +1470,7 @@
           simpleGis.fit();
           return;
         }
+        pinSource = "gps";
         setResidentPin(gLat, gLng, "Your current GPS location inside Brgy. Dalandanan has been pinned!");
         simpleMap.setView([gLat, gLng], 17);
         residentPin.openPopup();
@@ -1452,28 +1530,12 @@
       });
     }
 
-    document.getElementById("btnSendEmergencySos").onclick = function () {
-      var rName = document.getElementById("resNameInput").value.trim() || "Dalandanan Resident";
-      var rPhoneRaw = document.getElementById("resPhoneInput").value.trim();
-      if (rPhoneRaw && typeof JuanMapStore !== "undefined" && JuanMapStore.isValidPHMobile && !JuanMapStore.isValidPHMobile(rPhoneRaw)) {
-        showResidentModal({
-          type: "error",
-          title: "Invalid Mobile Number",
-          message: "Please enter a valid Philippine mobile number (e.g. (+63) 9178894321).",
-          onClose: function () { document.getElementById("resPhoneInput").focus(); }
-        });
-        return;
+    function submitResidentSosTicket(rName, rPhone, rLandmark, needs) {
+      if (!JuanMapGIS.isPointInDalandanan(userLat, userLng)) {
+        var safeLoc = JuanMapGIS.resolveTicketLocation(rLandmark, "", chosenDistress);
+        setResidentPin(safeLoc.lat, safeLoc.lng);
       }
-      var rPhone = (typeof JuanMapStore !== "undefined" && JuanMapStore.normalizePhone)
-        ? JuanMapStore.normalizePhone(rPhoneRaw || defaultPhone)
-        : (rPhoneRaw || "09170000000");
-      var rLandmark = document.getElementById("resLandmarkInput").value.trim() || "Near Tullahan Creek";
-
-      var needs = [];
-      var boxes = document.querySelectorAll(".vuln-chk:checked");
-      for (var b = 0; b < boxes.length; b++) needs.push(boxes[b].value);
-
-      var elev = estimateElevation(userLat);
+      var elev = estimateElevation(userLat, userLng);
       var newId = "";
       if (typeof JuanMapStore !== "undefined" && JuanMapStore.addSosTicket) {
         var res = JuanMapStore.addSosTicket({
@@ -1483,16 +1545,17 @@
           distressLevel: chosenDistress,
           elevation: elev,
           landmark: rLandmark,
+          zone: JuanMapGIS.getZoneLabel(userLat, userLng),
           lat: userLat,
           lng: userLng,
           specialNeeds: needs
         });
         newId = (res && res.ticket && res.ticket.id) ? res.ticket.id : "";
       } else {
-        var score = (elev < 1.5 ? 40 : (elev < 2.5 ? 30 : (elev < 4.0 ? 20 : 10))) +
+        var score = (elev < 3.0 ? 40 : (elev < 4.2 ? 30 : (elev < 6.0 ? 15 : 5))) +
                     (chosenDistress === "Critical" ? 35 : (chosenDistress === "Need Relief" ? 20 : 5)) +
                     (needs.length * 10) + Math.min(15, paxCount * 2);
-        var pNum = score >= 75 ? 1 : (score >= 55 ? 2 : (score >= 35 ? 3 : 4));
+        var pNum = score >= 70 ? 1 : (score >= 50 ? 2 : (score >= 30 ? 3 : 4));
         var list = loadTickets();
         newId = "SOS-" + (101 + list.length);
         list.unshift({
@@ -1503,6 +1566,7 @@
           distressLevel: chosenDistress,
           elevation: elev,
           landmark: rLandmark,
+          zone: JuanMapGIS.getZoneLabel(userLat, userLng),
           lat: userLat,
           lng: userLng,
           status: "Reported",
@@ -1519,6 +1583,8 @@
 
       renderResidentScreen();
       closeAskHelpModal();
+      simpleMap.setView([userLat, userLng], 17);
+      residentPin.openPopup();
       showResidentModal({
         type: "success",
         title: "Emergency SOS Sent!",
@@ -1528,6 +1594,38 @@
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
       });
+    }
+
+    document.getElementById("btnSendEmergencySos").onclick = function () {
+      var rName = document.getElementById("resNameInput").value.trim() || "Dalandanan Resident";
+      var rPhoneRaw = document.getElementById("resPhoneInput").value.trim();
+      if (rPhoneRaw && typeof JuanMapStore !== "undefined" && JuanMapStore.isValidPHMobile && !JuanMapStore.isValidPHMobile(rPhoneRaw)) {
+        showResidentModal({
+          type: "error",
+          title: "Invalid Mobile Number",
+          message: "Please enter a valid Philippine mobile number (e.g. (+63) 9178894321).",
+          onClose: function () { document.getElementById("resPhoneInput").focus(); }
+        });
+        return;
+      }
+      var rPhone = (typeof JuanMapStore !== "undefined" && JuanMapStore.normalizePhone)
+        ? JuanMapStore.normalizePhone(rPhoneRaw || defaultPhone)
+        : (rPhoneRaw || "09170000000");
+      var typedLandmark = document.getElementById("resLandmarkInput").value.trim();
+      var rLandmark = typedLandmark || "Felo II St. / Tullahan Creekside";
+
+      var needs = [];
+      var boxes = document.querySelectorAll(".vuln-chk:checked");
+      for (var b = 0; b < boxes.length; b++) needs.push(boxes[b].value);
+
+      if (typedLandmark && pinSource !== "map" && pinSource !== "gps" && typedLandmark.toLowerCase() !== lastGeocodedAddress) {
+        pinTypedResidentAddress({ pan: true, openPopup: true, alertOnFail: false }, function () {
+          submitResidentSosTicket(rName, rPhone, rLandmark, needs);
+        });
+        return;
+      }
+
+      submitResidentSosTicket(rName, rPhone, rLandmark, needs);
     };
 
     function translateStatusForResident(st) {

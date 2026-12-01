@@ -212,7 +212,7 @@ var JuanMapStore = (function () {
         var defaultTickets = (typeof JuanMapDefaultData !== "undefined" && JuanMapDefaultData.sosTickets) ? JuanMapDefaultData.sosTickets : [];
         localStorage.setItem(TICKETS_KEY, JSON.stringify(defaultTickets));
       } else {
-        // Migrate legacy seeded coordinates that fell outside real Brgy. Dalandanan
+        // Migrate legacy or out-of-bounds tickets that fell outside real Brgy. Dalandanan
         try {
           var existingTickets = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
           var legacyMap = {
@@ -223,12 +223,28 @@ var JuanMapStore = (function () {
           var migrated = false;
           for (var ti = 0; ti < existingTickets.length; ti++) {
             var tk = existingTickets[ti];
-            var fix = tk && legacyMap[tk.id];
-            if (fix && (Math.abs(Number(tk.lng) - fix.oldLng) < 0.001 || (tk.id === "SOS-2026-021" && Number(tk.elevation) < 1.5))) {
+            if (!tk) continue;
+            var fix = legacyMap[tk.id];
+            var la = Number(tk.lat);
+            var ln = Number(tk.lng);
+            var outOfBbox = isNaN(la) || isNaN(ln) || la < 14.696907 || la > 14.713825 || ln < 120.951549 || ln > 120.969127;
+            if (fix && (outOfBbox || Math.abs(ln - fix.oldLng) < 0.002 || (tk.id === "SOS-2026-021" && Number(tk.elevation) < 1.5))) {
               tk.lat = fix.lat;
               tk.lng = fix.lng;
               tk.elevation = fix.elevation;
               tk.landmark = fix.landmark;
+              migrated = true;
+            } else if (outOfBbox) {
+              var lm = String(tk.landmark || "").toLowerCase();
+              if (lm.indexOf("esteban") !== -1) { tk.lat = 14.71000; tk.lng = 120.95383; tk.elevation = 3.8; }
+              else if (lm.indexOf("santiago") !== -1) { tk.lat = 14.70680; tk.lng = 120.96201; tk.elevation = 5.8; }
+              else if (lm.indexOf("lazaro") !== -1) { tk.lat = 14.70819; tk.lng = 120.95685; tk.elevation = 3.3; }
+              else if (lm.indexOf("sumilang") !== -1) { tk.lat = 14.70418; tk.lng = 120.96366; tk.elevation = 6.3; }
+              else if (lm.indexOf("del mar") !== -1) { tk.lat = 14.70326; tk.lng = 120.96388; tk.elevation = 6.9; }
+              else if (lm.indexOf("santa monica") !== -1 || lm.indexOf("sta monica") !== -1) { tk.lat = 14.69941; tk.lng = 120.96508; tk.elevation = 9.2; }
+              else if (lm.indexOf("hall") !== -1 || lm.indexOf("macarthur") !== -1 || lm.indexOf("event") !== -1) { tk.lat = 14.70424; tk.lng = 120.96122; tk.elevation = 5.4; }
+              else if (String(tk.distressLevel || "").toLowerCase().indexOf("relief") !== -1) { tk.lat = 14.71000; tk.lng = 120.95383; tk.elevation = 3.8; }
+              else { tk.lat = 14.70165; tk.lng = 120.95815; tk.elevation = 2.8; }
               migrated = true;
             }
           }
@@ -389,7 +405,17 @@ var JuanMapStore = (function () {
   function getSosTickets() {
     try {
       var list = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
+      var relocated = false;
+      var hasGis = (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isPointInDalandanan && JuanMapGIS.resolveTicketLocation);
       for (var i = 0; i < list.length; i++) {
+        if (hasGis && !JuanMapGIS.isPointInDalandanan(list[i].lat, list[i].lng)) {
+          var fixedLoc = JuanMapGIS.resolveTicketLocation(list[i].landmark, list[i].zone, list[i].distressLevel);
+          list[i].lat = fixedLoc.lat;
+          list[i].lng = fixedLoc.lng;
+          list[i].elevation = fixedLoc.elevation;
+          if (JuanMapGIS.getZoneLabel) list[i].zone = JuanMapGIS.getZoneLabel(fixedLoc.lat, fixedLoc.lng);
+          relocated = true;
+        }
         list[i].status = normalizeStatus(list[i].status);
         list[i].pingCount = Number(list[i].pingCount) || 1;
         var triage = computeTriageScore(
@@ -402,6 +428,7 @@ var JuanMapStore = (function () {
         list[i].priorityNum = triage.rankNum;
         list[i].priorityRank = triage.label;
       }
+      if (relocated) saveSosTickets(list);
       return list;
     } catch (e) { return []; }
   }
@@ -433,9 +460,17 @@ var JuanMapStore = (function () {
     var list = getSosTickets();
     var cleanPhone = normalizePhone(payload.contact);
     var deviceIds = getSavedDeviceReportIds();
-    var inLat = Number(payload.lat) || 14.70424;
-    var inLng = Number(payload.lng) || 120.96122;
-    var inElev = Number(payload.elevation) || 1.2;
+    var inLat = Number(payload.lat);
+    var inLng = Number(payload.lng);
+    if (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isPointInDalandanan && !JuanMapGIS.isPointInDalandanan(inLat, inLng)) {
+      var resolvedLoc = JuanMapGIS.resolveTicketLocation(payload.landmark, payload.zone, payload.distressLevel);
+      inLat = resolvedLoc.lat;
+      inLng = resolvedLoc.lng;
+    } else if (!inLat || !inLng) {
+      inLat = 14.70424;
+      inLng = 120.96122;
+    }
+    var inElev = Number(payload.elevation) || ((typeof JuanMapGIS !== "undefined" && JuanMapGIS.estimateElevation) ? JuanMapGIS.estimateElevation(inLat, inLng) : 2.8);
     var inPax = Number(payload.trappedCount) || 1;
     var inNeeds = Array.isArray(payload.specialNeeds) ? payload.specialNeeds : [];
     var nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -510,7 +545,7 @@ var JuanMapStore = (function () {
       trappedCount: inPax,
       distressLevel: payload.distressLevel || "Critical",
       landmark: payload.landmark || "Brgy. Dalandanan",
-      zone: payload.zone || "All Zone 1",
+      zone: payload.zone || ((typeof JuanMapGIS !== "undefined" && JuanMapGIS.getZoneLabel) ? JuanMapGIS.getZoneLabel(inLat, inLng) : "All Zone 1"),
       specialNeeds: inNeeds,
       lat: inLat,
       lng: inLng,

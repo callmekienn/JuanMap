@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -185,7 +186,10 @@
       white-space: nowrap;
       transition: all 0.15s ease;
     }
-    .auth-tab-btn svg { flex-shrink: 0; }
+
+    .auth-tab-btn svg {
+      flex-shrink: 0;
+    }
 
     .auth-tab-btn.active {
       background-color: #12497C;
@@ -382,16 +386,38 @@
     }
 
     @media (max-width: 480px) {
-      .auth-shell { padding: 12px 10px; }
-      .auth-card { border-radius: 16px; }
-      .auth-hero { padding: 18px 16px 16px; }
-      .auth-body { padding: 16px 15px 18px; }
-      .auth-input { font-size: 16px; }
-      .two-col-signup { grid-template-columns: 1fr; gap: 0; }
-      .demo-role-pills { grid-template-columns: 1fr; }
+      .auth-shell {
+        padding: 12px 10px;
+      }
+
+      .auth-card {
+        border-radius: 16px;
+      }
+
+      .auth-hero {
+        padding: 18px 16px 16px;
+      }
+
+      .auth-body {
+        padding: 16px 15px 18px;
+      }
+
+      .auth-input {
+        font-size: 16px;
+      }
+
+      .two-col-signup {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .demo-role-pills {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
+
 <body>
   <!-- Background Map: Shows a faded map of Barangay Dalandanan behind the login modal -->
   <div id="loginMapBackdrop"></div>
@@ -409,7 +435,10 @@
           </div>
         </div>
         <div class="auth-barangay-badge">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
           <span>Barangay Dalandanan, Valenzuela City</span>
         </div>
       </div>
@@ -418,11 +447,18 @@
         <!-- Emergency Shortcut: Lets residents in danger send an SOS immediately without logging in -->
         <div class="sos-bypass-box">
           <div class="sos-bypass-head">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
             <span>Trapped or in immediate danger? No account needed.</span>
           </div>
           <a href="residents/sos-portal.html" class="sos-bypass-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
             <span>REPORT EMERGENCY SOS NOW</span>
           </a>
         </div>
@@ -430,11 +466,20 @@
         <!-- Tabs to switch between Signing In and Creating a New Resident Account -->
         <div class="auth-tabs" role="tablist">
           <button type="button" class="auth-tab-btn active" id="tabSignIn" role="tab" aria-selected="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
             <span>Sign In</span>
           </button>
           <button type="button" class="auth-tab-btn" id="tabSignUp" role="tab" aria-selected="false">
-            <svg width="14" height="14" viewBox="1 2 22 20" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            <svg width="14" height="14" viewBox="1 2 22 20" fill="none" stroke="currentColor" stroke-width="2.3">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="8.5" cy="7" r="4" />
+              <line x1="20" y1="8" x2="20" y2="14" />
+              <line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
             <span>Resident Sign Up</span>
           </button>
         </div>
@@ -448,9 +493,13 @@
             <label for="loginIdentifier">Email or Mobile Number</label>
             <div class="auth-input-wrap">
               <span class="auth-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
               </span>
-              <input type="text" class="auth-input" id="loginIdentifier" placeholder="alpha@juanmap.ph or 09178894321" required>
+              <input type="text" class="auth-input" id="loginIdentifier" placeholder="alpha@juanmap.ph or 09178894321"
+                required>
             </div>
           </div>
 
@@ -458,18 +507,27 @@
             <label for="loginPassword">Password</label>
             <div class="auth-input-wrap">
               <span class="auth-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
               </span>
               <input type="password" class="auth-input" id="loginPassword" placeholder="Enter password" required>
               <button type="button" class="auth-eye-btn" id="toggleLoginPass" aria-label="Show or hide password">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
               </button>
             </div>
           </div>
 
           <button type="submit" class="auth-submit-btn">
             <span>Sign In to Portal</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
           </button>
 
           <div class="quick-demo-box">
@@ -477,7 +535,9 @@
             <div class="demo-role-pills">
               <button type="button" class="demo-pill-btn" onclick="fillRole('alpha@juanmap.ph')">
                 <span class="demo-pill-icon">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
                 </span>
                 <span class="demo-pill-text">
                   <strong>Responder</strong>
@@ -486,7 +546,10 @@
               </button>
               <button type="button" class="demo-pill-btn" onclick="fillRole('09178894321')">
                 <span class="demo-pill-icon">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                  </svg>
                 </span>
                 <span class="demo-pill-text">
                   <strong>Resident</strong>
@@ -503,7 +566,10 @@
             <label for="regName">Full Name</label>
             <div class="auth-input-wrap">
               <span class="auth-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
               </span>
               <input type="text" class="auth-input" id="regName" placeholder="Juan Dela Cruz" required>
             </div>
@@ -514,9 +580,13 @@
               <label for="regContact">Mobile Number (PH)</label>
               <div class="auth-input-wrap">
                 <span class="auth-input-icon">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path
+                      d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
                 </span>
-                <input type="tel" class="auth-input" id="regContact" maxlength="16" inputmode="numeric" placeholder="(+63) 9171234567" required>
+                <input type="tel" class="auth-input" id="regContact" maxlength="16" inputmode="numeric"
+                  placeholder="(+63) 9171234567" required>
               </div>
             </div>
 
@@ -524,7 +594,10 @@
               <label for="regEmail">Email (Optional)</label>
               <div class="auth-input-wrap">
                 <span class="auth-input-icon">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
                 </span>
                 <input type="email" class="auth-input" id="regEmail" placeholder="juan@email.com">
               </div>
@@ -535,9 +608,13 @@
             <label for="regAddress">Home Address / Landmark in Brgy. Dalandanan</label>
             <div class="auth-input-wrap">
               <span class="auth-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
               </span>
-              <input type="text" class="auth-input" id="regAddress" placeholder="Felo II St., Brgy. Dalandanan" required>
+              <input type="text" class="auth-input" id="regAddress" placeholder="G. Lazaro st., Brgy. Dalandanan"
+                required>
             </div>
           </div>
 
@@ -545,18 +622,27 @@
             <label for="regPassword">Create Password</label>
             <div class="auth-input-wrap">
               <span class="auth-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
               </span>
               <input type="password" class="auth-input" id="regPassword" placeholder="Create password" required>
               <button type="button" class="auth-eye-btn" id="toggleRegPass" aria-label="Show or hide password">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
               </button>
             </div>
           </div>
 
           <button type="submit" class="auth-submit-btn">
             <span>Create Resident Account</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
           </button>
         </form>
       </div>
@@ -666,4 +752,5 @@
     })();
   </script>
 </body>
+
 </html>
