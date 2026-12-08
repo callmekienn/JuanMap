@@ -940,6 +940,131 @@
     .res-alert-btn.is-warning:hover { background: #b45309; }
     .res-alert-btn.is-error { background: #dc2626; }
     .res-alert-btn.is-error:hover { background: #b91c1c; }
+
+    /* Household Demographic Breakdown Steppers */
+    .pax-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .pax-total-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .pax-breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .pax-mini-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .pax-mini-label strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.15;
+    }
+    .pax-mini-label span {
+      display: block;
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+    .pax-mini-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .pax-mini-stepper button {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #12497C;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pax-mini-stepper button:hover {
+      background: #12497C;
+      color: #ffffff;
+      border-color: #12497C;
+    }
+    .pax-mini-val {
+      min-width: 18px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    @media (max-width: 440px) {
+      .pax-breakdown-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Live Rescue ETA & 2-Min GPS Card */
+    .tracker-eta-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+      border: 1.5px solid #93c5fd;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tracker-eta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tracker-eta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .tracker-eta-time {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .tracker-eta-loc {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e3a8a;
+      line-height: 1.35;
+    }
   </style>
 </head>
 <body>
@@ -1001,6 +1126,7 @@
             <span class="legend-pill"><span class="legend-dot" style="background:#ef4444;"></span> Flood Danger Area</span>
             <span class="legend-pill"><span class="legend-dot" style="background:#f97316;"></span> Flood Watch Area</span>
             <span class="legend-pill"><span class="legend-dot" style="background:#16a34a;"></span> Safe Evacuation Center</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#1d4ed8;"></span> Rescue Team GPS</span>
             <span class="legend-pill"><span class="legend-dashed-line"></span> Brgy. Dalandanan Boundary</span>
           </div>
 
@@ -1032,6 +1158,17 @@
               <span>MacArthur Highway &bull; High &amp; Safe Ground</span>
             </div>
             <button type="button" class="btn-show-evac" onclick="pointToSafeCenter(14.70424, 120.96122, 'Dalandanan Barangay Hall')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Show on Map</span>
+            </button>
+          </div>
+
+          <div class="evac-item">
+            <div>
+              <strong>Dalandanan Elementary School</strong>
+              <span>Villanueva St., Sumilang Subd. &bull; Elevated Evacuation Center</span>
+            </div>
+            <button type="button" class="btn-show-evac" onclick="pointToSafeCenter(14.70455, 120.96420, 'Dalandanan Elementary School')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <span>Show on Map</span>
             </button>
@@ -1142,45 +1279,77 @@
           <span>Where are you and how many people?</span>
         </div>
 
-        <div class="two-col-inputs">
-          <div class="field-group">
-            <label for="resLandmarkInput">Street or Nearest Landmark</label>
-            <div style="display:flex; gap:6px; align-items:stretch;">
-              <input type="text" class="big-input" id="resLandmarkInput" list="dalandananAddressList" placeholder="e.g. Felo II St., G. Lazaro St., Sumilang Subd." style="flex:1; min-width:0;">
-              <button type="button" id="btnPinTypedAddress" title="Pin typed address on map" style="padding:0 12px; border-radius:10px; border:1.5px solid #12497C; background:#eff6ff; color:#12497C; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap;">Pin Address</button>
-            </div>
-            <datalist id="dalandananAddressList"></datalist>
+        <div class="field-group">
+          <label for="resLandmarkInput">Street or Nearest Landmark</label>
+          <div style="display:flex; gap:6px; align-items:stretch;">
+            <input type="text" class="big-input" id="resLandmarkInput" list="dalandananAddressList" placeholder="e.g. Felo II St., G. Lazaro St., Sumilang Subd." style="flex:1; min-width:0;">
+            <button type="button" id="btnPinTypedAddress" title="Pin typed address on map" style="padding:0 12px; border-radius:10px; border:1.5px solid #12497C; background:#eff6ff; color:#12497C; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap;">Pin Address</button>
           </div>
-
-          <div class="field-group">
-            <label>How many people?</label>
-            <div class="pax-stepper">
-              <button type="button" id="btnPaxMinus" aria-label="Decrease number of people">&minus;</button>
-              <span id="paxCountDisplay">1 Person</span>
-              <button type="button" id="btnPaxPlus" aria-label="Increase number of people">+</button>
-            </div>
-          </div>
+          <datalist id="dalandananAddressList"></datalist>
         </div>
 
-        <div class="field-group" style="margin-top:6px;">
-          <label>Anyone who needs priority rescue? (Tap all that apply)</label>
-          <div class="vuln-box-grid">
-            <label class="big-check-card">
-              <input type="checkbox" class="vuln-chk" value="Senior">
-              <span>Senior Citizen</span>
-            </label>
-            <label class="big-check-card">
-              <input type="checkbox" class="vuln-chk" value="PWD">
-              <span>PWD</span>
-            </label>
-            <label class="big-check-card">
-              <input type="checkbox" class="vuln-chk" value="Infant">
-              <span>Infant / Child</span>
-            </label>
-            <label class="big-check-card">
-              <input type="checkbox" class="vuln-chk" value="Medical">
-              <span>Sick / Medicine</span>
-            </label>
+        <div class="field-group" style="margin-top:8px;">
+          <div class="pax-header-row">
+            <label style="margin:0;">Who needs rescue? (Specify count per group)</label>
+            <span class="pax-total-badge" id="paxCountDisplay">Total: 1 Person</span>
+          </div>
+          <div class="pax-breakdown-grid" id="paxBreakdownGrid">
+            <div class="pax-mini-card">
+              <div class="pax-mini-label"><strong>Adults</strong><span>13–59 yrs</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('adults', -1)" aria-label="Decrease adults">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_adults">1</span>
+                <button type="button" onclick="changePaxGroup('adults', 1)" aria-label="Increase adults">+</button>
+              </div>
+            </div>
+            <div class="pax-mini-card">
+              <div class="pax-mini-label"><strong>Senior Citizens</strong><span>60+ yrs (Priority)</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('seniors', -1)" aria-label="Decrease seniors">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_seniors">0</span>
+                <button type="button" onclick="changePaxGroup('seniors', 1)" aria-label="Increase seniors">+</button>
+              </div>
+            </div>
+            <div class="pax-mini-card">
+              <div class="pax-mini-label"><strong>Children</strong><span>2–12 yrs (Priority)</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('children', -1)" aria-label="Decrease children">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_children">0</span>
+                <button type="button" onclick="changePaxGroup('children', 1)" aria-label="Increase children">+</button>
+              </div>
+            </div>
+            <div class="pax-mini-card">
+              <div class="pax-mini-label"><strong>Infants</strong><span>Under 2 yrs (Priority)</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('infants', -1)" aria-label="Decrease infants">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_infants">0</span>
+                <button type="button" onclick="changePaxGroup('infants', 1)" aria-label="Increase infants">+</button>
+              </div>
+            </div>
+            <div class="pax-mini-card">
+              <div class="pax-mini-label"><strong>Pregnant</strong><span>Priority Care</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('pregnant', -1)" aria-label="Decrease pregnant">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_pregnant">0</span>
+                <button type="button" onclick="changePaxGroup('pregnant', 1)" aria-label="Increase pregnant">+</button>
+              </div>
+            </div>
+            <div class="pax-mini-card">
+              <div class="pax-mini-label"><strong>PWD</strong><span>Mobility / Special Aid</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('pwd', -1)" aria-label="Decrease PWD">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_pwd">0</span>
+                <button type="button" onclick="changePaxGroup('pwd', 1)" aria-label="Increase PWD">+</button>
+              </div>
+            </div>
+            <div class="pax-mini-card" style="grid-column: 1 / -1;">
+              <div class="pax-mini-label"><strong>Sick / Medical Emergency</strong><span>Needs urgent medicine or oxygen</span></div>
+              <div class="pax-mini-stepper">
+                <button type="button" onclick="changePaxGroup('medical', -1)" aria-label="Decrease medical">&minus;</button>
+                <span class="pax-mini-val" id="paxVal_medical">0</span>
+                <button type="button" onclick="changePaxGroup('medical', 1)" aria-label="Increase medical">+</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1265,17 +1434,34 @@
       window.speechSynthesis.speak(msg);
     };
 
-    // People Stepper (- and +)
-    var paxCount = 1;
-    function updatePaxLabel() {
-      document.getElementById("paxCountDisplay").textContent = paxCount + (paxCount === 1 ? " Person" : " People");
+    // Detailed Household Breakdown Steppers (Adults, Seniors, Children, Infants, Pregnant, PWD, Medical)
+    var paxBreakdown = { adults: 1, seniors: 0, children: 0, infants: 0, pregnant: 0, pwd: 0, medical: 0 };
+    function getTotalPax() {
+      return paxBreakdown.adults + paxBreakdown.seniors + paxBreakdown.children +
+             paxBreakdown.infants + paxBreakdown.pregnant + paxBreakdown.pwd + paxBreakdown.medical;
     }
-    document.getElementById("btnPaxMinus").onclick = function () {
-      if (paxCount > 1) { paxCount--; updatePaxLabel(); }
-    };
-    document.getElementById("btnPaxPlus").onclick = function () {
-      if (paxCount < 30) { paxCount++; updatePaxLabel(); }
-    };
+    function syncPaxBreakdownUI() {
+      var keys = ["adults", "seniors", "children", "infants", "pregnant", "pwd", "medical"];
+      for (var k = 0; k < keys.length; k++) {
+        var el = document.getElementById("paxVal_" + keys[k]);
+        if (el) el.textContent = paxBreakdown[keys[k]];
+      }
+      var tot = getTotalPax();
+      var disp = document.getElementById("paxCountDisplay");
+      if (disp) disp.textContent = "Total: " + tot + (tot === 1 ? " Person" : " People");
+    }
+    function changePaxGroup(key, delta) {
+      if (!(key in paxBreakdown)) return;
+      var cur = paxBreakdown[key];
+      var next = cur + delta;
+      if (next < 0) return;
+      var tot = getTotalPax();
+      if (delta < 0 && tot <= 1) return;
+      if (delta > 0 && tot >= 50) return;
+      paxBreakdown[key] = next;
+      syncPaxBreakdownUI();
+    }
+    syncPaxBreakdownUI();
 
     // Situation Card Selection
     var chosenDistress = "Critical";
@@ -1341,6 +1527,16 @@
     var residentPin = L.circleMarker([userLat, userLng], {
       radius: 12, color: "#ffffff", weight: 3, fillColor: "#ef4444", fillOpacity: 1
     }).bindPopup("<strong>Your Pinned Location</strong><br><small>Brgy. Dalandanan</small>").addTo(simpleMap);
+
+    var responderPin = null;
+    var responderRouteLine = null;
+
+    function pointToRescuer() {
+      if (!responderPin) return;
+      simpleMap.setView(responderPin.getLatLng(), 16);
+      responderPin.openPopup();
+      document.getElementById("residentSimpleMap").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
 
     function estimateElevation(lat, lng) {
       return JuanMapGIS.estimateElevation(lat, lng !== undefined ? lng : userLng);
@@ -1431,7 +1627,7 @@
     }
 
     simpleMap.on("click", function (e) {
-      if (!JuanMapGIS.isPointInDalandanan(e.latlng.lat, e.latlng.lng)) {
+      if (!JuanMapGIS.isLocationAllowed(e.latlng.lat, e.latlng.lng)) {
         L.popup()
           .setLatLng(e.latlng)
           .setContent("<strong>Outside Brgy. Dalandanan</strong><br>Please tap inside the dashed Brgy. Dalandanan boundary.")
@@ -1454,33 +1650,48 @@
         showResidentModal({
           type: "warning",
           title: "GPS Not Available",
-          message: "Automatic GPS is not available on this device. Please tap directly on the map inside Brgy. Dalandanan where your home is located."
+          message: "Automatic GPS is not available on this device. Please tap directly on the map where your home is located."
         });
         return;
       }
       navigator.geolocation.getCurrentPosition(function (pos) {
         var gLat = pos.coords.latitude;
         var gLng = pos.coords.longitude;
-        if (!JuanMapGIS.isPointInDalandanan(gLat, gLng)) {
+        var accM = Math.round(pos.coords.accuracy || 0);
+        if (!JuanMapGIS.isLocationAllowed(gLat, gLng)) {
+          var accNote = accM > 1500
+            ? " (Detected coarse IP-based location ±" + (accM / 1000).toFixed(1) + " km, common on desktop/Brave browsers without hardware GPS.)"
+            : "";
           showResidentModal({
             type: "warning",
             title: "Outside Brgy. Dalandanan",
-            message: "Your current GPS location appears outside Brgy. Dalandanan. Please tap directly inside the dashed Brgy. Dalandanan boundary on the map to pin your home."
+            message: "Your current GPS location appears outside Brgy. Dalandanan" + accNote + " Please tap directly on the map inside the dashed boundary to pin your home."
           });
           simpleGis.fit();
           return;
         }
         pinSource = "gps";
-        setResidentPin(gLat, gLng, "Your current GPS location inside Brgy. Dalandanan has been pinned!");
-        simpleMap.setView([gLat, gLng], 17);
+        var inside = JuanMapGIS.isPointInDalandanan(gLat, gLng);
+        var pinMsg = inside
+          ? "Your current GPS location inside Brgy. Dalandanan has been pinned! (±" + accM + "m)"
+          : "Pinned GPS (Outside Brgy. Dalandanan • ±" + (accM >= 1000 ? (accM / 1000).toFixed(1) + " km" : accM + "m") + ")";
+        setResidentPin(gLat, gLng, pinMsg);
+        simpleMap.setView([gLat, gLng], inside ? 17 : 16);
         residentPin.openPopup();
+        if (accM > 1500) {
+          showResidentModal({
+            type: "info",
+            title: "Approximate Desktop / IP Location",
+            message: "Your browser reported a coarse IP-based position (±" + (accM / 1000).toFixed(1) + " km), common on desktop/Brave where Wi-Fi/GPS hardware is unavailable. Use a smartphone for meter-level GPS, or tap your exact house on the map."
+          });
+        }
       }, function () {
         showResidentModal({
           type: "warning",
           title: "Location Access Turned Off",
-          message: "Location access is turned off on your device. Please tap directly on the map inside Brgy. Dalandanan to pin your home."
+          message: "Location access is turned off on your device. Please tap directly on the map to pin your home."
         });
-      });
+      }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
     };
 
     // Data Sync with JuanMapStore (Live across Admin & Responder Portals)
@@ -1531,10 +1742,20 @@
     }
 
     function submitResidentSosTicket(rName, rPhone, rLandmark, needs) {
-      if (!JuanMapGIS.isPointInDalandanan(userLat, userLng)) {
+      if (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isLocationAllowed && !JuanMapGIS.isLocationAllowed(userLat, userLng)) {
         var safeLoc = JuanMapGIS.resolveTicketLocation(rLandmark, "", chosenDistress);
         setResidentPin(safeLoc.lat, safeLoc.lng);
       }
+      var bdCopy = {
+        adults: paxBreakdown.adults,
+        seniors: paxBreakdown.seniors,
+        children: paxBreakdown.children,
+        infants: paxBreakdown.infants,
+        pregnant: paxBreakdown.pregnant,
+        pwd: paxBreakdown.pwd,
+        medical: paxBreakdown.medical
+      };
+      var paxCount = getTotalPax();
       var elev = estimateElevation(userLat, userLng);
       var newId = "";
       if (typeof JuanMapStore !== "undefined" && JuanMapStore.addSosTicket) {
@@ -1542,6 +1763,7 @@
           residentName: rName,
           contact: rPhone,
           trappedCount: paxCount,
+          paxBreakdown: bdCopy,
           distressLevel: chosenDistress,
           elevation: elev,
           landmark: rLandmark,
@@ -1563,6 +1785,7 @@
           residentName: rName,
           contact: rPhone,
           trappedCount: paxCount,
+          paxBreakdown: bdCopy,
           distressLevel: chosenDistress,
           elevation: elev,
           landmark: rLandmark,
@@ -1615,8 +1838,11 @@
       var rLandmark = typedLandmark || "Felo II St. / Tullahan Creekside";
 
       var needs = [];
-      var boxes = document.querySelectorAll(".vuln-chk:checked");
-      for (var b = 0; b < boxes.length; b++) needs.push(boxes[b].value);
+      if (paxBreakdown.seniors > 0) needs.push("Senior Citizen");
+      if (paxBreakdown.infants > 0 || paxBreakdown.children > 0) needs.push("Infant / Child");
+      if (paxBreakdown.pregnant > 0) needs.push("Pregnant");
+      if (paxBreakdown.pwd > 0) needs.push("PWD");
+      if (paxBreakdown.medical > 0) needs.push("Medical");
 
       if (typedLandmark && pinSource !== "map" && pinSource !== "gps" && typedLandmark.toLowerCase() !== lastGeocodedAddress) {
         pinTypedResidentAddress({ pan: true, openPopup: true, alertOnFail: false }, function () {
@@ -1657,11 +1883,67 @@
       }
 
       var trackerBox = document.getElementById("activeRescueTrackerContainer");
+      if (responderPin && simpleMap.hasLayer(responderPin)) {
+        simpleMap.removeLayer(responderPin);
+        responderPin = null;
+      }
+      if (responderRouteLine && simpleMap.hasLayer(responderRouteLine)) {
+        simpleMap.removeLayer(responderRouteLine);
+        responderRouteLine = null;
+      }
+
       if (active) {
         var info = translateStatusForResident(active.status);
         var teamTxt = active.assignedTeam ? escapeHtml(active.assignedTeam) : "Assigning nearest unit";
         var noteHtml = active.adminNote ? "<div class='bdrrm-note-box'><strong>Barangay Update:</strong> " + escapeHtml(active.adminNote) + "</div>" : "";
         var peopleLabel = active.trappedCount === 1 ? "1 person" : active.trappedCount + " people";
+        var bdSummary = (typeof JuanMapStore !== "undefined" && JuanMapStore.formatPaxBreakdown)
+          ? JuanMapStore.formatPaxBreakdown(active.paxBreakdown, active.trappedCount)
+          : "";
+        var bdHtml = bdSummary ? " <span style='color:#475569; font-size:12px;'>(" + escapeHtml(bdSummary) + ")</span>" : "";
+
+        // Show 2-minute interval Responder GPS & ETA card whenever assigned/en-route responder coordinates exist
+        var etaHtml = "";
+        if (active.responderEtaText || (active.responderLat && active.responderLng)) {
+          var etaCalc = (!active.responderEtaText && typeof JuanMapStore !== "undefined" && JuanMapStore.computeRescueEta)
+            ? JuanMapStore.computeRescueEta(active.responderLat, active.responderLng, active.lat, active.lng, active.responderLandmark)
+            : null;
+          var etaTxt = active.responderEtaText || (etaCalc ? etaCalc.etaText : "En route");
+          var lmTxt = active.responderLandmark || (etaCalc ? etaCalc.landmark : "Inside Brgy. Dalandanan");
+          var distM = active.responderDistanceM || (etaCalc ? etaCalc.distanceM : 0);
+          var distTxt = distM >= 1000 ? (distM / 1000).toFixed(1) + " km" : distM + " m";
+          var updTxt = active.responderUpdatedAt ? "Updated " + escapeHtml(active.responderUpdatedAt) : "2-min GPS Check-In";
+          var navIcon = "<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4'><polygon points='3 11 22 2 13 21 11 13 3 11'/></svg>";
+          etaHtml =
+            "<div class='tracker-eta-box'>" +
+            "  <div class='tracker-eta-top'>" +
+            "    <span class='tracker-eta-pill'>" + navIcon + "<span>" + escapeHtml(etaTxt) + "</span></span>" +
+            "    <span class='tracker-eta-time'>2-min GPS &bull; " + updTxt + "</span>" +
+            "  </div>" +
+            "  <div style='display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;'>" +
+            "    <div class='tracker-eta-loc'>Rescuer Location: " + escapeHtml(lmTxt) + " (" + distTxt + " from your pin)</div>" +
+            "    <button type='button' class='btn-show-evac' style='height:28px; font-size:11.5px; padding:0 9px; border-color:#93c5fd; color:#1d4ed8;' onclick='pointToRescuer()'>Show on Map</button>" +
+            "  </div>" +
+            "</div>";
+
+          if (active.responderLat && active.responderLng) {
+            responderRouteLine = L.polyline(
+              [[active.responderLat, active.responderLng], [active.lat, active.lng]],
+              { color: "#1d4ed8", weight: 3, dashArray: "6 6", opacity: 0.8 }
+            ).addTo(simpleMap);
+            responderPin = L.circleMarker([active.responderLat, active.responderLng], {
+              radius: 10,
+              color: "#ffffff",
+              weight: 3,
+              fillColor: "#1d4ed8",
+              fillOpacity: 1
+            }).bindPopup(
+              "<strong>" + teamTxt + " (" + escapeHtml(etaTxt) + ")</strong><br>" +
+              escapeHtml(lmTxt) + "<br><small>" + updTxt + "</small>"
+            ).addTo(simpleMap);
+          }
+        }
+
         var iconBell = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.3'><path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.73 21a2 2 0 0 1-3.46 0'/></svg>";
         var iconCheck = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.3'><path d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/><polyline points='22 4 12 14.01 9 11.01'/></svg>";
 
@@ -1672,7 +1954,8 @@
           "    <span class='tracker-status-pill " + info.cls + "'>" + info.badge + "</span>" +
           "  </div>" +
           "  <div class='tracker-big-msg'>" + info.headline + "</div>" +
-          "  <div class='tracker-detail'>" + peopleLabel + " &bull; " + escapeHtml(active.landmark) + " &bull; <strong>" + teamTxt + "</strong></div>" +
+          "  <div class='tracker-detail'>" + peopleLabel + bdHtml + " &bull; " + escapeHtml(active.landmark) + " &bull; <strong>" + teamTxt + "</strong></div>" +
+          etaHtml +
           noteHtml +
           "  <div class='tracker-btn-row'>" +
           "    <button type='button' class='btn-big-followup' onclick='followUpTicket(\"" + escapeHtml(active.id) + "\")'>" + iconBell + "<span>Follow-Up</span></button>" +
@@ -1689,6 +1972,10 @@
         if (active && tk.id === active.id) continue;
         var stObj = translateStatusForResident(tk.status);
         var pTxt = tk.trappedCount === 1 ? "1 person" : tk.trappedCount + " people";
+        var hBd = (typeof JuanMapStore !== "undefined" && JuanMapStore.formatPaxBreakdown)
+          ? JuanMapStore.formatPaxBreakdown(tk.paxBreakdown, tk.trappedCount)
+          : "";
+        var hEta = (tk.status === "Processing" && tk.responderEtaText) ? (" &bull; <strong>" + escapeHtml(tk.responderEtaText) + "</strong>") : "";
         histHtml +=
           "<div class='simple-history-item'>" +
           "  <div class='history-top'>" +
@@ -1696,7 +1983,7 @@
           "    <span class='tracker-status-pill " + stObj.cls + "' style='font-size:10px; padding:3px 9px;'>" + stObj.badge + "</span>" +
           "  </div>" +
           "  <div class='history-landmark'>" + escapeHtml(tk.landmark) + "</div>" +
-          "  <div class='history-meta'>" + pTxt + " &bull; " + escapeHtml(tk.distressLevel) + "</div>" +
+          "  <div class='history-meta'>" + pTxt + (hBd ? " (" + escapeHtml(hBd) + ")" : "") + " &bull; " + escapeHtml(tk.distressLevel) + hEta + "</div>" +
           "</div>";
       }
       document.getElementById("myRecentTicketsList").innerHTML = histHtml || (active ? "" : "<p style='color:#64748b; font-size:14.5px;'>No SOS reports sent yet.</p>");
@@ -1816,14 +2103,29 @@
       lastScrollY = curY < 0 ? 0 : curY;
     }, { passive: true });
 
+    function syncResidentCoverageMode() {
+      var unlocked = (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isOutsideAllowed && JuanMapGIS.isOutsideAllowed());
+      if (typeof JuanMapGIS !== "undefined" && JuanMapGIS.syncAllMapBoundsLock) {
+        JuanMapGIS.syncAllMapBoundsLock();
+      }
+      var hintSpan = document.querySelector(".map-tap-hint span");
+      if (hintSpan) {
+        hintSpan.textContent = unlocked
+          ? "Global Mode Active: Tap anywhere on the map or pan freely outside Brgy. Dalandanan."
+          : "Tip: Tap anywhere inside Brgy. Dalandanan on the map to point to your exact house location.";
+      }
+    }
+
     window.addEventListener("storage", function (e) {
       if (e.key === "juanmap_sos_tickets" || e.key === "juanmap_broadcasts") renderResidentScreen();
       if (e.key === "juanmap_elevation_zones") renderResidentZones();
+      if (e.key === "juanmap_allow_outside_dalandanan") syncResidentCoverageMode();
     });
     window.addEventListener("resize", function () {
       simpleMap.invalidateSize();
     });
 
+    syncResidentCoverageMode();
     renderResidentScreen();
   </script>
 </body>

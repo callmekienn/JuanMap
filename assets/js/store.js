@@ -16,6 +16,7 @@ var JuanMapStore = (function () {
   var BROADCASTS_KEY = "juanmap_broadcasts";
   var FLEETS_KEY = "juanmap_rescue_fleets";
   var DEM_ZONES_KEY = "juanmap_elevation_zones";
+  var ALLOW_OUTSIDE_KEY = "juanmap_allow_outside_dalandanan";
 
   // Converts any PH phone format ((+63) 9..., +639..., 09...) into a standard 11-digit 09XXXXXXXXX string
   function normalizePhone(raw) {
@@ -402,6 +403,82 @@ var JuanMapStore = (function () {
     saveUsers(users);
   }
 
+  function sumPaxBreakdown(bd) {
+    if (!bd) return 0;
+    return (Number(bd.adults) || 0) +
+           (Number(bd.seniors) || 0) +
+           (Number(bd.children) || 0) +
+           (Number(bd.infants) || 0) +
+           (Number(bd.pregnant) || 0) +
+           (Number(bd.pwd) || 0) +
+           (Number(bd.medical) || 0);
+  }
+
+  function normalizePaxBreakdown(raw, fallbackTotal) {
+    var bd = {
+      adults: Math.max(0, parseInt(raw && raw.adults, 10) || 0),
+      seniors: Math.max(0, parseInt(raw && raw.seniors, 10) || 0),
+      children: Math.max(0, parseInt(raw && raw.children, 10) || 0),
+      infants: Math.max(0, parseInt(raw && raw.infants, 10) || 0),
+      pregnant: Math.max(0, parseInt(raw && raw.pregnant, 10) || 0),
+      pwd: Math.max(0, parseInt(raw && raw.pwd, 10) || 0),
+      medical: Math.max(0, parseInt(raw && raw.medical, 10) || 0)
+    };
+    if (sumPaxBreakdown(bd) === 0) {
+      bd.adults = Math.max(1, parseInt(fallbackTotal, 10) || 1);
+    }
+    return bd;
+  }
+
+  function deriveSpecialNeedsFromBreakdown(bd, existingNeeds) {
+    var needs = Array.isArray(existingNeeds) ? existingNeeds.slice() : [];
+    var pushUnique = function (label) {
+      if (needs.indexOf(label) === -1) needs.push(label);
+    };
+    if (bd) {
+      if (bd.seniors > 0) pushUnique("Senior Citizen");
+      if (bd.infants > 0 || bd.children > 0) pushUnique("Infant / Child");
+      if (bd.pregnant > 0) pushUnique("Pregnant");
+      if (bd.pwd > 0) pushUnique("PWD");
+      if (bd.medical > 0) pushUnique("Medical");
+    }
+    return needs;
+  }
+
+  function formatPaxBreakdown(bd, fallbackTotal) {
+    var norm = normalizePaxBreakdown(bd, fallbackTotal);
+    var parts = [];
+    if (norm.adults > 0) parts.push(norm.adults + (norm.adults === 1 ? " Adult" : " Adults"));
+    if (norm.seniors > 0) parts.push(norm.seniors + (norm.seniors === 1 ? " Senior" : " Seniors"));
+    if (norm.children > 0) parts.push(norm.children + (norm.children === 1 ? " Child" : " Children"));
+    if (norm.infants > 0) parts.push(norm.infants + (norm.infants === 1 ? " Infant" : " Infants"));
+    if (norm.pregnant > 0) parts.push(norm.pregnant + " Pregnant");
+    if (norm.pwd > 0) parts.push(norm.pwd + " PWD");
+    if (norm.medical > 0) parts.push(norm.medical + " Medical");
+    return parts.join(", ");
+  }
+
+  function computeRescueEta(resLat, resLng, targetLat, targetLng, customLandmark) {
+    var distM = Math.round(getDistanceMeters(resLat, resLng, targetLat, targetLng));
+    // Flood-rescue travel speed (~200 m/min ≈ 12 km/h in congested/flooded barangay streets)
+    var etaMins = distM <= 120 ? 1 : Math.max(2, Math.round(distM / 200));
+    var etaText = etaMins <= 1 ? "Arriving (< 2 mins)" : "~" + etaMins + " mins away";
+    var lm = (customLandmark || "").trim();
+    if (!lm && typeof JuanMapGIS !== "undefined" && JuanMapGIS.findNearestPlace) {
+      var nearest = JuanMapGIS.findNearestPlace(resLat, resLng);
+      if (nearest && nearest.name) {
+        lm = "Near " + nearest.name.replace(", Brgy. Dalandanan", "");
+      }
+    }
+    if (!lm) lm = "Inside Brgy. Dalandanan";
+    return {
+      distanceM: distM,
+      etaMins: etaMins,
+      etaText: etaText,
+      landmark: lm
+    };
+  }
+
   function getSosTickets() {
     try {
       var list = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]");
@@ -418,6 +495,21 @@ var JuanMapStore = (function () {
         }
         list[i].status = normalizeStatus(list[i].status);
         list[i].pingCount = Number(list[i].pingCount) || 1;
+        list[i].paxBreakdown = normalizePaxBreakdown(list[i].paxBreakdown, list[i].trappedCount);
+        list[i].trappedCount = Math.max(Number(list[i].trappedCount) || 1, sumPaxBreakdown(list[i].paxBreakdown));
+        list[i].specialNeeds = deriveSpecialNeedsFromBreakdown(list[i].paxBreakdown, list[i].specialNeeds);
+        if (!list[i].responderLat && (list[i].status === "Reported" || list[i].status === "Processing") && list[i].assignedTeam) {
+          list[i].responderLat = 14.70424;
+          list[i].responderLng = 120.96122;
+          list[i].responderUpdatedAt = list[i].responderUpdatedAt || list[i].timestamp || "Just now";
+        }
+        if (list[i].responderLat && list[i].responderLng && !list[i].responderEtaText) {
+          var eta = computeRescueEta(list[i].responderLat, list[i].responderLng, list[i].lat, list[i].lng, list[i].responderLandmark);
+          list[i].responderDistanceM = eta.distanceM;
+          list[i].responderEtaMins = eta.etaMins;
+          list[i].responderEtaText = eta.etaText;
+          list[i].responderLandmark = eta.landmark;
+        }
         var triage = computeTriageScore(
           list[i].elevation,
           list[i].distressLevel,
@@ -462,7 +554,7 @@ var JuanMapStore = (function () {
     var deviceIds = getSavedDeviceReportIds();
     var inLat = Number(payload.lat);
     var inLng = Number(payload.lng);
-    if (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isPointInDalandanan && !JuanMapGIS.isPointInDalandanan(inLat, inLng)) {
+    if (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isLocationAllowed && !JuanMapGIS.isLocationAllowed(inLat, inLng)) {
       var resolvedLoc = JuanMapGIS.resolveTicketLocation(payload.landmark, payload.zone, payload.distressLevel);
       inLat = resolvedLoc.lat;
       inLng = resolvedLoc.lng;
@@ -471,8 +563,9 @@ var JuanMapStore = (function () {
       inLng = 120.96122;
     }
     var inElev = Number(payload.elevation) || ((typeof JuanMapGIS !== "undefined" && JuanMapGIS.estimateElevation) ? JuanMapGIS.estimateElevation(inLat, inLng) : 2.8);
-    var inPax = Number(payload.trappedCount) || 1;
-    var inNeeds = Array.isArray(payload.specialNeeds) ? payload.specialNeeds : [];
+    var inBreakdown = normalizePaxBreakdown(payload.paxBreakdown, payload.trappedCount);
+    var inPax = Math.max(Number(payload.trappedCount) || 1, sumPaxBreakdown(inBreakdown));
+    var inNeeds = deriveSpecialNeedsFromBreakdown(inBreakdown, Array.isArray(payload.specialNeeds) ? payload.specialNeeds : []);
     var nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
     var matchedIndex = -1;
@@ -503,13 +596,23 @@ var JuanMapStore = (function () {
       var target = list[matchedIndex];
       target.pingCount = (Number(target.pingCount) || 1) + 1;
       target.lastPingAt = nowTime;
-      target.trappedCount = Math.max(Number(target.trappedCount) || 1, inPax);
+      var curBd = normalizePaxBreakdown(target.paxBreakdown, target.trappedCount);
+      target.paxBreakdown = {
+        adults: Math.max(curBd.adults, inBreakdown.adults),
+        seniors: Math.max(curBd.seniors, inBreakdown.seniors),
+        children: Math.max(curBd.children, inBreakdown.children),
+        infants: Math.max(curBd.infants, inBreakdown.infants),
+        pregnant: Math.max(curBd.pregnant, inBreakdown.pregnant),
+        pwd: Math.max(curBd.pwd, inBreakdown.pwd),
+        medical: Math.max(curBd.medical, inBreakdown.medical)
+      };
+      target.trappedCount = Math.max(Number(target.trappedCount) || 1, inPax, sumPaxBreakdown(target.paxBreakdown));
 
       if (distressWeight(payload.distressLevel) > distressWeight(target.distressLevel)) {
         target.distressLevel = payload.distressLevel;
       }
 
-      var mergedNeeds = Array.isArray(target.specialNeeds) ? target.specialNeeds.slice() : [];
+      var mergedNeeds = deriveSpecialNeedsFromBreakdown(target.paxBreakdown, target.specialNeeds);
       for (var n = 0; n < inNeeds.length; n++) {
         if (mergedNeeds.indexOf(inNeeds[n]) === -1) mergedNeeds.push(inNeeds[n]);
       }
@@ -543,6 +646,7 @@ var JuanMapStore = (function () {
       residentName: payload.residentName || "Resident",
       contact: cleanPhone,
       trappedCount: inPax,
+      paxBreakdown: inBreakdown,
       distressLevel: payload.distressLevel || "Critical",
       landmark: payload.landmark || "Brgy. Dalandanan",
       zone: payload.zone || ((typeof JuanMapGIS !== "undefined" && JuanMapGIS.getZoneLabel) ? JuanMapGIS.getZoneLabel(inLat, inLng) : "All Zone 1"),
@@ -574,15 +678,56 @@ var JuanMapStore = (function () {
 
   function updateTicketStatus(ticketId, newStatus, resolutionNote, assignedTeam) {
     var list = getSosTickets();
+    var norm = normalizeStatus(newStatus);
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ticketId) {
-        list[i].status = normalizeStatus(newStatus);
+        list[i].status = norm;
         if (resolutionNote !== undefined) list[i].resolutionNote = resolutionNote;
         if (assignedTeam !== undefined) list[i].assignedTeam = assignedTeam;
         list[i].updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        if (norm === "Processing" && (!list[i].responderLat || !list[i].responderLng)) {
+          // Initialize Responder GPS from Barangay Staging Base so Resident immediately sees ETA
+          var baseLat = 14.70424;
+          var baseLng = 120.96122;
+          var eta = computeRescueEta(baseLat, baseLng, list[i].lat, list[i].lng);
+          list[i].responderLat = baseLat;
+          list[i].responderLng = baseLng;
+          list[i].responderLandmark = eta.landmark;
+          list[i].responderDistanceM = eta.distanceM;
+          list[i].responderEtaMins = eta.etaMins;
+          list[i].responderEtaText = eta.etaText;
+          list[i].responderUpdatedAt = list[i].updatedAt;
+          list[i].responderUpdatedMs = Date.now();
+        }
       }
     }
     saveSosTickets(list);
+  }
+
+  function updateTicketResponderGps(ticketId, lat, lng, customLandmark) {
+    var list = getSosTickets();
+    var nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    var updatedTicket = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ticketId) {
+        var rLat = Number(lat);
+        var rLng = Number(lng);
+        if (isNaN(rLat) || isNaN(rLng)) break;
+        var eta = computeRescueEta(rLat, rLng, list[i].lat, list[i].lng, customLandmark);
+        list[i].responderLat = Number(rLat.toFixed(5));
+        list[i].responderLng = Number(rLng.toFixed(5));
+        list[i].responderLandmark = eta.landmark;
+        list[i].responderDistanceM = eta.distanceM;
+        list[i].responderEtaMins = eta.etaMins;
+        list[i].responderEtaText = eta.etaText;
+        list[i].responderUpdatedAt = nowTime;
+        list[i].responderUpdatedMs = Date.now();
+        updatedTicket = list[i];
+        break;
+      }
+    }
+    saveSosTickets(list);
+    return updatedTicket;
   }
 
   function forceManualPriority(ticketId) {
@@ -824,6 +969,22 @@ var JuanMapStore = (function () {
     return (typeof JuanMapGIS !== "undefined" && JuanMapGIS.cloneDemZones) ? JuanMapGIS.cloneDemZones() : [];
   }
 
+  function getAllowOutsideDalandanan() {
+    try {
+      return localStorage.getItem(ALLOW_OUTSIDE_KEY) === "true";
+    } catch (e) { return false; }
+  }
+
+  function setAllowOutsideDalandanan(enabled) {
+    var user = getCurrentUser();
+    if (!user || String(user.role || "").toLowerCase() !== "admin") {
+      return { success: false, message: "Only Administrators can toggle outside-Dalandanan coverage.", allowed: getAllowOutsideDalandanan() };
+    }
+    var val = Boolean(enabled);
+    localStorage.setItem(ALLOW_OUTSIDE_KEY, val ? "true" : "false");
+    return { success: true, allowed: val };
+  }
+
   return {
     normalizePhone: normalizePhone,
     isValidPHMobile: isValidPHMobile,
@@ -841,6 +1002,10 @@ var JuanMapStore = (function () {
     getSosTickets: getSosTickets,
     addSosTicket: addSosTicket,
     updateTicketStatus: updateTicketStatus,
+    updateTicketResponderGps: updateTicketResponderGps,
+    computeRescueEta: computeRescueEta,
+    normalizePaxBreakdown: normalizePaxBreakdown,
+    formatPaxBreakdown: formatPaxBreakdown,
     forceManualPriority: forceManualPriority,
     clearManualPriority: clearManualPriority,
     setAdminNote: setAdminNote,
@@ -853,6 +1018,8 @@ var JuanMapStore = (function () {
     getElevationZones: getElevationZones,
     saveElevationZones: saveElevationZones,
     resetElevationZones: resetElevationZones,
+    getAllowOutsideDalandanan: getAllowOutsideDalandanan,
+    setAllowOutsideDalandanan: setAllowOutsideDalandanan,
     getCurrentUser: getCurrentUser,
     getMyReports: getMyReports,
     login: login,

@@ -81,6 +81,15 @@ var JuanMapGIS = (function () {
       desc: "Villanueva St., Sumilang Subd. • Elevated Evacuation Center",
       lat: 14.70455,
       lng: 120.96420
+    },
+    {
+      id: "EVAC-NHS",
+      name: "Dalandanan National High School",
+      shortName: "Dalandanan NHS",
+      address: "25 G. Lazaro St.",
+      desc: "25 G. Lazaro St. • Designated Evacuation Center",
+      lat: 14.70892,
+      lng: 120.95704
     }
   ];
 
@@ -198,6 +207,18 @@ var JuanMapGIS = (function () {
     return inside;
   }
 
+  function isOutsideAllowed() {
+    if (typeof JuanMapStore !== "undefined" && JuanMapStore.getAllowOutsideDalandanan) {
+      return Boolean(JuanMapStore.getAllowOutsideDalandanan());
+    }
+    try { return localStorage.getItem("juanmap_allow_outside_dalandanan") === "true"; } catch (e) { return false; }
+  }
+
+  function isLocationAllowed(lat, lng) {
+    if (isOutsideAllowed()) return true;
+    return isPointInDalandanan(lat, lng);
+  }
+
   function estimateElevation(lat, lng) {
     if (typeof JuanMapDEM !== "undefined" && lng !== undefined) {
       var demVal = JuanMapDEM.getElevationAt(lat, lng);
@@ -225,6 +246,9 @@ var JuanMapGIS = (function () {
   }
 
   function describeAreaSimply(lat, lng) {
+    if (lng !== undefined && !isPointInDalandanan(lat, lng) && isOutsideAllowed()) {
+      return "Outside Brgy. Dalandanan (" + Number(lat).toFixed(4) + ", " + Number(lng).toFixed(4) + ")";
+    }
     var nearest = (lng !== undefined) ? findNearestPlace(lat, lng) : null;
     var areaHint = nearest ? ("near " + nearest.name.replace(", Brgy. Dalandanan", "")) : "inside Brgy. Dalandanan";
     if (typeof JuanMapDEM !== "undefined" && lng !== undefined) {
@@ -445,13 +469,49 @@ var JuanMapGIS = (function () {
     map.fitBounds(DALANDANAN_BOUNDS, { padding: padding || [18, 18] });
   }
 
+  var registeredMaps = [];
+
+  function applyMapLockState(entry, unlocked) {
+    if (!entry || !entry.map) return;
+    var map = entry.map;
+    var opts = entry.opts || {};
+    if (opts.interactive === false) return;
+    if (unlocked) {
+      map.setMaxBounds(null);
+      if (map.options) map.options.maxBoundsViscosity = 0;
+      map.setMinZoom(4);
+      if (entry.maskLayer) entry.maskLayer.setStyle({ fillOpacity: 0 });
+    } else {
+      map.setMaxBounds(DALANDANAN_MAX_BOUNDS);
+      if (map.options) map.options.maxBoundsViscosity = 1.0;
+      map.setMinZoom(opts.minZoom || 14);
+      if (entry.maskLayer) {
+        entry.maskLayer.setStyle({ fillOpacity: opts.maskOpacity !== undefined ? opts.maskOpacity : 0.42 });
+      }
+    }
+  }
+
+  function syncAllMapBoundsLock() {
+    var unlocked = isOutsideAllowed();
+    for (var i = 0; i < registeredMaps.length; i++) {
+      applyMapLockState(registeredMaps[i], unlocked);
+    }
+  }
+
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("storage", function (e) {
+      if (e.key === "juanmap_allow_outside_dalandanan") syncAllMapBoundsLock();
+    });
+  }
+
   function createDalandananMap(elementId, options) {
     var opts = options || {};
+    var unlocked = (opts.interactive !== false) && isOutsideAllowed();
     var mapOpts = {
-      minZoom: opts.minZoom || 14,
+      minZoom: unlocked ? 4 : (opts.minZoom || 14),
       maxZoom: opts.maxZoom || 19,
-      maxBounds: DALANDANAN_MAX_BOUNDS,
-      maxBoundsViscosity: 1.0
+      maxBounds: unlocked ? null : DALANDANAN_MAX_BOUNDS,
+      maxBoundsViscosity: unlocked ? 0 : 1.0
     };
     if (opts.zoomControl === false) mapOpts.zoomControl = false;
     if (opts.attributionControl === false) mapOpts.attributionControl = false;
@@ -477,12 +537,12 @@ var JuanMapGIS = (function () {
       }).addTo(map);
     });
 
-    // Mask everything outside Barangay Dalandanan
-    L.polygon([WORLD_MASK_RING, DALANDANAN_BOUNDARY], {
+    // Mask everything outside Barangay Dalandanan (hidden automatically when outside coverage is allowed)
+    var maskLayer = L.polygon([WORLD_MASK_RING, DALANDANAN_BOUNDARY], {
       color: "transparent",
       weight: 0,
       fillColor: opts.maskColor || "#0f172a",
-      fillOpacity: opts.maskOpacity !== undefined ? opts.maskOpacity : 0.42,
+      fillOpacity: unlocked ? 0 : (opts.maskOpacity !== undefined ? opts.maskOpacity : 0.42),
       interactive: false
     }).addTo(map);
 
@@ -498,11 +558,18 @@ var JuanMapGIS = (function () {
 
     map.fitBounds(boundaryLayer.getBounds(), { padding: opts.fitPadding || [18, 18] });
 
+    var entry = { map: map, maskLayer: maskLayer, boundaryLayer: boundaryLayer, opts: opts };
+    registeredMaps.push(entry);
+
     return {
       map: map,
       boundaryLayer: boundaryLayer,
+      maskLayer: maskLayer,
       fit: function () {
         map.fitBounds(boundaryLayer.getBounds(), { padding: opts.fitPadding || [18, 18] });
+      },
+      syncBoundsLock: function () {
+        applyMapLockState(entry, isOutsideAllowed());
       }
     };
   }
@@ -516,6 +583,9 @@ var JuanMapGIS = (function () {
     PLACES: DALANDANAN_PLACES,
     DEM_ZONES: DEM_ZONES,
     cloneDemZones: cloneDemZones,
+    isOutsideAllowed: isOutsideAllowed,
+    isLocationAllowed: isLocationAllowed,
+    syncAllMapBoundsLock: syncAllMapBoundsLock,
     isPointInDalandanan: isPointInDalandanan,
     estimateElevation: estimateElevation,
     describeAreaSimply: describeAreaSimply,

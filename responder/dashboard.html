@@ -814,6 +814,73 @@
       .dropoff-item { flex-direction: column; align-items: stretch; }
       .btn-focus-dropoff { width: 100%; justify-content: center; }
     }
+
+    /* 2-Minute Interval Responder GPS Tracker Bar */
+    .gps-interval-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 11px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      font-size: 12px;
+      color: #1e3a8a;
+    }
+    .gps-interval-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      min-width: 0;
+    }
+    .gps-interval-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16a34a;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+    }
+    .btn-gps-now {
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #1d4ed8;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .btn-gps-now:hover { background: #1e40af; }
+    .mission-breakdown-sub {
+      font-size: 11.5px;
+      color: #475569;
+      margin: -2px 0 6px 21px;
+      line-height: 1.35;
+    }
+    .mission-eta-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 4px 9px;
+      margin-bottom: 7px;
+    }
   </style>
 </head>
 <body>
@@ -926,6 +993,17 @@
             </div>
           </div>
 
+          <div class="gps-interval-bar" id="responderGpsStatusBar">
+            <div class="gps-interval-meta">
+              <span class="gps-interval-dot"></span>
+              <span id="gpsCountdownText">2-Min GPS Sync Active &bull; Next check-in in 2:00</span>
+            </div>
+            <button type="button" class="btn-gps-now" id="btnResponderGpsNow">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+              <span>Update GPS Now</span>
+            </button>
+          </div>
+
           <div id="missionCardsContainer"></div>
         </section>
       </div>
@@ -948,6 +1026,17 @@
               <span>MacArthur Highway &bull; High &amp; Safe Staging Area</span>
             </div>
             <button type="button" class="btn-focus-dropoff" onclick="focusDropOff(14.70424, 120.96122, 'Dalandanan Barangay Hall')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Show on Map</span>
+            </button>
+          </div>
+
+          <div class="dropoff-item">
+            <div>
+              <strong>Dalandanan Elementary School</strong>
+              <span>Villanueva St., Sumilang Subd. &bull; Elevated Evacuation Center</span>
+            </div>
+            <button type="button" class="btn-focus-dropoff" onclick="focusDropOff(14.70455, 120.96420, 'Dalandanan Elementary School')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <span>Show on Map</span>
             </button>
@@ -988,6 +1077,7 @@
           <span class="legend-pill"><span class="legend-dot" style="background:#ef4444;"></span> Trapped / Critical</span>
           <span class="legend-pill"><span class="legend-dot" style="background:#f97316;"></span> Needs Supplies</span>
           <span class="legend-pill"><span class="legend-dot" style="background:#16a34a;"></span> Safe Drop-Off Center</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#1d4ed8;"></span> Rescue Team GPS</span>
           <span class="legend-pill"><span class="legend-dashed-line"></span> Brgy. Dalandanan Boundary</span>
         </div>
         <div class="map-frame">
@@ -1151,6 +1241,10 @@
         }
         saveTickets(list);
       }
+      if (newStatus === "Processing") {
+        gpsSecondsLeft = 120;
+        runResponderGpsCheckIn(false);
+      }
       renderResponderScreen();
     }
 
@@ -1249,7 +1343,7 @@
       document.getElementById("countEnRoute").textContent = routeCount;
       document.getElementById("countRescued").textContent = doneCount;
 
-      // Update Map Pins
+      // Update Map Pins (Resident SOS + En-Route Responder GPS pins)
       sosPinsGroup.clearLayers();
       markersById = {};
       var activeAll = all.filter(function (item) {
@@ -1261,15 +1355,29 @@
         var dLow = String(tk.distressLevel).toLowerCase();
         var pinColor = dLow === "critical" ? "#ef4444" : (dLow.indexOf("relief") !== -1 ? "#f97316" : "#16a34a");
         var pCountTxt = tk.trappedCount === 1 ? "1 person" : tk.trappedCount + " people";
+        var bdLine = (typeof JuanMapStore !== "undefined" && JuanMapStore.formatPaxBreakdown)
+          ? JuanMapStore.formatPaxBreakdown(tk.paxBreakdown, tk.trappedCount)
+          : "";
         var mk = L.circleMarker([tk.lat, tk.lng], {
           radius: 11, color: "#ffffff", weight: 3, fillColor: pinColor, fillOpacity: 0.95
         }).bindPopup(
           "<strong>" + tk.id + " &bull; " + tk.residentName + "</strong><br>" +
-          "Count: " + pCountTxt + "<br>" +
+          "Count: " + pCountTxt + (bdLine ? " (" + escapeHtml(bdLine) + ")" : "") + "<br>" +
           "Location: " + tk.landmark + "<br>" +
           "Status: " + (tk.status === "Processing" ? "Team On the Way" : "Waiting")
         ).addTo(sosPinsGroup);
         markersById[tk.id] = mk;
+
+        if (tk.responderLat && tk.responderLng) {
+          L.circleMarker([tk.responderLat, tk.responderLng], {
+            radius: 9, color: "#ffffff", weight: 2.5, fillColor: "#1d4ed8", fillOpacity: 1
+          }).bindPopup(
+            "<strong>" + escapeHtml(tk.assignedTeam || activeUnitName) + "</strong><br>" +
+            escapeHtml(tk.responderEtaText || "En route") + "<br>" +
+            escapeHtml(tk.responderLandmark || "Brgy. Dalandanan") +
+            (tk.responderUpdatedAt ? "<br><small>GPS updated " + escapeHtml(tk.responderUpdatedAt) + "</small>" : "")
+          ).addTo(sosPinsGroup);
+        }
       }
 
       // Filter Mission Cards
@@ -1317,9 +1425,6 @@
         var elevVal = Number(r.elevation || 2.8).toFixed(1) + "m ASL";
         var teamAssigned = r.assignedTeam ? r.assignedTeam : "Open Dispatch (Unassigned)";
         var peopleStr = r.trappedCount === 1 ? "1 Person" : r.trappedCount + " People";
-        var phoneFormatted = (typeof JuanMapStore !== "undefined" && JuanMapStore.formatPHPhoneDisplay && r.contact)
-          ? JuanMapStore.formatPHPhoneDisplay(r.contact)
-          : (r.contact || "No Contact");
         var isEnRoute = r.status === "Processing";
         var isResolved = r.status === "Resolved";
 
@@ -1329,6 +1434,16 @@
         var iconPhone = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/></svg>";
         var iconNav = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><polygon points='3 11 22 2 13 21 11 13 3 11'/></svg>";
         var iconCheck = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.3'><path d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/><polyline points='22 4 12 14.01 9 11.01'/></svg>";
+
+        var bdSummaryR = (typeof JuanMapStore !== "undefined" && JuanMapStore.formatPaxBreakdown)
+          ? JuanMapStore.formatPaxBreakdown(r.paxBreakdown, r.trappedCount)
+          : "";
+        var etaLineHtml = (isEnRoute && (r.responderEtaText || r.responderLandmark))
+          ? "<div class='mission-eta-line'>" + iconNav + "<span>" + escapeHtml(r.responderEtaText || "En route") + " &bull; " + escapeHtml(r.responderLandmark || "Brgy. Dalandanan") + (r.responderUpdatedAt ? " (" + escapeHtml(r.responderUpdatedAt) + ")" : "") + "</span></div>"
+          : "";
+        var phoneFormatted = (typeof JuanMapStore !== "undefined" && JuanMapStore.formatPHPhoneDisplay && r.contact)
+          ? JuanMapStore.formatPHPhoneDisplay(r.contact)
+          : (r.contact || "No Contact");
 
         cardsHtml +=
           "<div class='mission-card " + cardCls + "'>" +
@@ -1344,6 +1459,8 @@
           "  </div>" +
           "  <div class='mission-info-line'>" + iconPin + "<span>" + escapeHtml(r.landmark) + "</span></div>" +
           "  <div class='mission-info-line'>" + iconUsers + "<span><strong>" + peopleStr + "</strong> &bull; " + escapeHtml(teamAssigned) + "</span></div>" +
+          (bdSummaryR ? "<div class='mission-breakdown-sub'>Breakdown: " + escapeHtml(bdSummaryR) + "</div>" : "") +
+          etaLineHtml +
           "  <div class='vehicle-guide-box'>" + iconTruck + "<span>" + escapeHtml(recommendVehicle(r.elevation)) + "</span></div>" +
           "  <div class='mission-actions-stack'>" +
           "    <div class='mission-actions-util'>" +
@@ -1361,9 +1478,87 @@
       container.innerHTML = cardsHtml;
     }
 
+    // 2-Minute Interval GPS Check-In for En-Route Missions
+    var gpsSecondsLeft = 120;
+    function runResponderGpsCheckIn(stepForward) {
+      if (typeof JuanMapStore === "undefined" || !JuanMapStore.updateTicketResponderGps) return;
+      var list = loadTickets();
+      var enRoute = list.filter(function (tk) { return tk.status === "Processing"; });
+      if (!enRoute.length) return;
+
+      var applyCoords = function (lat, lng, useStepFallback) {
+        for (var i = 0; i < enRoute.length; i++) {
+          var tk = enRoute[i];
+          var nextLat = lat;
+          var nextLng = lng;
+          if (useStepFallback) {
+            var curLat = Number(tk.responderLat) || 14.70424;
+            var curLng = Number(tk.responderLng) || 120.96122;
+            if (stepForward) {
+              nextLat = curLat + (Number(tk.lat) - curLat) * 0.35;
+              nextLng = curLng + (Number(tk.lng) - curLng) * 0.35;
+            } else {
+              nextLat = curLat;
+              nextLng = curLng;
+            }
+          }
+          JuanMapStore.updateTicketResponderGps(tk.id, nextLat, nextLng);
+        }
+        renderResponderScreen();
+      };
+
+      if (navigator.geolocation && !stepForward) {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var gLat = pos.coords.latitude;
+          var gLng = pos.coords.longitude;
+          if (typeof JuanMapGIS !== "undefined" && JuanMapGIS.isLocationAllowed(gLat, gLng)) {
+            applyCoords(gLat, gLng, false);
+          } else {
+            applyCoords(14.70424, 120.96122, true);
+          }
+        }, function () {
+          applyCoords(14.70424, 120.96122, true);
+        }, { timeout: 3500 });
+      } else {
+        applyCoords(14.70424, 120.96122, true);
+      }
+    }
+
+    var btnResponderGpsNow = document.getElementById("btnResponderGpsNow");
+    if (btnResponderGpsNow) {
+      btnResponderGpsNow.addEventListener("click", function () {
+        gpsSecondsLeft = 120;
+        runResponderGpsCheckIn(true);
+      });
+    }
+
+    setInterval(function () {
+      var list = loadTickets();
+      var hasActiveRoute = list.some(function (tk) { return tk.status === "Processing"; });
+      var txtEl = document.getElementById("gpsCountdownText");
+      if (!hasActiveRoute) {
+        gpsSecondsLeft = 120;
+        if (txtEl) txtEl.textContent = "2-Min GPS Sync Standby • Mark a mission 'On the Way' to begin";
+        return;
+      }
+      gpsSecondsLeft--;
+      if (gpsSecondsLeft <= 0) {
+        gpsSecondsLeft = 120;
+        runResponderGpsCheckIn(true);
+      }
+      var mins = Math.floor(gpsSecondsLeft / 60);
+      var secs = gpsSecondsLeft % 60;
+      if (txtEl) {
+        txtEl.textContent = "2-Min GPS Sync Active • Next check-in in " + mins + ":" + (secs < 10 ? "0" : "") + secs;
+      }
+    }, 1000);
+
     window.addEventListener("storage", function (e) {
       if (e.key === "juanmap_sos_tickets") renderResponderScreen();
       if (e.key === "juanmap_elevation_zones") renderResponderZones();
+      if (e.key === "juanmap_allow_outside_dalandanan" && typeof JuanMapGIS !== "undefined" && JuanMapGIS.syncAllMapBoundsLock) {
+        JuanMapGIS.syncAllMapBoundsLock();
+      }
     });
     window.addEventListener("resize", function () {
       fieldMap.invalidateSize();
